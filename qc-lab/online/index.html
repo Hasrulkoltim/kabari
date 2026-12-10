@@ -353,7 +353,9 @@ const tgt=(r,L)=>r.t?.[L.id]||{m:L.mean,s:L.sd,lot:L.lot};
 const snap=p=>Object.fromEntries(p.levels.map(L=>[L.id,{m:L.mean,s:L.sd,lot:L.lot}]));
 const rulesOn=p=>new Set(RULES.filter(R=>p.rules?.[R.id]??R.def).map(R=>R.id));
 const byRun=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.run-b.run;
-function ptsOf(p,r){const pts=[];for(const L of p.levels){const v=num(r.values?.[L.id]);if(v==null)continue;const t=tgt(r,L);if(!(t.s>0))continue;pts.push({lid:L.id,v,z:(v-t.m)/t.s,lot:t.lot})}return pts}
+// bulatkan z ke 9 desimal: hasil tepat di batas ±2SD/±3SD tidak boleh terbaca 'melewati' hanya karena galat pembulatan desimal (mis. SD 0,0799999… dari rentang ÷ 4)
+const zr=z=>Math.round(z*1e9)/1e9;
+function ptsOf(p,r){const pts=[];for(const L of p.levels){const v=num(r.values?.[L.id]);if(v==null)continue;const t=tgt(r,L);if(!(t.s>0))continue;pts.push({lid:L.id,v,z:zr((v-t.m)/t.s),lot:t.lot})}return pts}
 function runCheck(on,hist,across,pts){
   const side=(a,l)=>!!a&&(a.every(z=>z>l)||a.every(z=>z<-l));
   const W=(x,n)=>{const a=(hist[x.lid]||[]).filter(h=>h.lot===x.lot).map(h=>h.z).slice(-(n-1)).concat(x.z);return a.length===n?a:null};
@@ -498,7 +500,7 @@ function vInput(){
   const preview=(p,date,run)=>{const{vals,any,ex}=collect(p,date,run);const st=$('#st-'+CSS.escape(p.id));
     for(const L of p.levels){const z=$('#z-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(z){z.textContent='';z.className='z'}}
     {const ctx=ctxBefore(p,date,run);for(const L of p.levels){const c=$('#lim-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(!c)continue;const t=ex?tgt(ex,L):{m:L.mean,s:L.sd,lot:L.lot};if(!(t.s>0)){c.innerHTML='';continue}
-      const others=p.levels.filter(K=>K.id!==L.id).map(K=>{const v=vals[K.id];if(v==null)return null;const tk=ex?tgt(ex,K):{m:K.mean,s:K.sd,lot:K.lot};return tk.s>0?{lid:K.id,v,z:(v-tk.m)/tk.s,lot:tk.lot}:null}).filter(Boolean);
+      const others=p.levels.filter(K=>K.id!==L.id).map(K=>{const v=vals[K.id];if(v==null)return null;const tk=ex?tgt(ex,K):{m:K.mean,s:K.sd,lot:K.lot};return tk.s>0?{lid:K.id,v,z:zr((v-tk.m)/tk.s),lot:tk.lot}:null}).filter(Boolean);
       c.innerHTML=limHTML(p,t,accLimits(L,t,ctx,others))}}
     if(!any){st.innerHTML=ex?'<small>Akan dihapus</small>':'';return}
     const tmp={id:ex?.id||'__tmp',pid:p.id,date,run,values:vals,t:{...snap(p),...(ex?.t||{})}};const e=evalParam(p,tmp).get(tmp.id);
