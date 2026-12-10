@@ -105,7 +105,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #print{display:none}
 .tabs[hidden]{display:none}
 .who{display:flex;gap:10px;align-items:center;font-size:13px;margin-left:12px}.who button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer}
-.auth{max-width:460px;margin:24px auto}body:has(#view>.auth) .top{display:none}.auth:has(.authlogo){margin-top:32px}.authlogo{display:block;width:min(240px,70%);height:auto;margin:0 auto 10px}.auth form{display:grid;gap:12px;margin-top:14px}.auth .row{justify-content:space-between}
+.auth{max-width:460px;margin:24px auto}body:has(#view>.auth) .top{display:none}.auth:has(.authlogo){margin-top:32px}.authhead{text-align:center;color:var(--mute);font-size:14px;letter-spacing:.02em;line-height:1.5}.authhead h1{margin:0 0 6px;color:var(--ink)}.authlogo{display:block;width:min(240px,70%);height:auto;margin:0 auto 10px}.auth form{display:grid;gap:12px;margin-top:14px}.auth .row{justify-content:space-between}
 .linkbtn{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;padding:6px 0}
 .banner button{margin-left:10px}
 @media print{body{background:#fff;color:#000}#app>*:not(#print){display:none!important}#print{display:block}}
@@ -620,7 +620,7 @@ const base=()=>location.origin+location.pathname;
 const authErr=e=>{const m=(e&&e.message)||'';return /Invalid login/i.test(m)?'Email atau password salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan konfirmasi di email Anda.':/already registered/i.test(m)?'Email ini sudah terdaftar. Silakan masuk.':/Password should/i.test(m)?'Password minimal 6 karakter.':/email rate limit/i.test(m)?'Akun belum bisa dibuat: batas kirim email konfirmasi server sedang habis (maks. 2 email/jam). Coba lagi sekitar 1 jam lagi, atau minta admin mematikan konfirmasi email di Supabase.':/rate limit/i.test(m)?'Terlalu banyak percobaan. Tunggu beberapa menit.':m||'Gagal, periksa koneksi.'};
 function showLogin(msg){
   $('#tabs').hidden=true;renderWho();banner('');
-  V.innerHTML=`<div class="auth card"><img class="authlogo" src="logo.webp" alt="myQC · Quality Control Laboratorium RSUD Koltim"><h1>Masuk</h1><p class="mute">${esc(state.lab.inst)} · ${esc(state.lab.rs)}</p>
+  V.innerHTML=`<div class="auth card"><img class="authlogo" src="logo.webp" alt="myQC · Quality Control Laboratorium RSUD Koltim"><div class="authhead"><h1>Masuk</h1><div>${esc(state.lab.inst)}</div><div>${esc(state.lab.rs)}</div></div>
   <form id="lf"><label>Email<input name="email" type="email" required autocomplete="email" autofocus></label><label>Password<input name="pw" type="password" required minlength="6" autocomplete="current-password"></label>
   <div class="row"><button class="btn" name="go" value="in">Masuk</button><button class="btn ghost" type="button" id="su">Daftar akun baru</button></div></form>
   <button class="linkbtn" id="fp">Lupa password?</button><p id="lmsg" style="margin-top:10px">${esc(msg||'')}</p>
