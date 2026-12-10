@@ -1,4 +1,4 @@
-# QC Laboratorium · Westgard
+# myQC · QC Laboratorium Westgard
 
 Aplikasi pemantapan mutu internal (PMI) laboratorium patologi klinik, dalam satu file `index.html`.
 Tidak perlu server atau instalasi: buka `index.html` di Chrome/Edge/Firefox.

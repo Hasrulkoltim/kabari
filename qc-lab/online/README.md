@@ -1,4 +1,4 @@
-# QC Laboratorium Westgard — versi online (Supabase)
+# myQC — versi online (Supabase)
 
 Sama dengan `qc-lab/index.html`, tetapi data disimpan di Supabase sehingga bisa dipakai banyak HP sekaligus.
 
