@@ -23,6 +23,10 @@ https://onlab.id (Hostinger; alamat lama https://qc.kabari.online tetap aktif) Â
 - Notifikasi push hanya dikirim ke anggota RS yang sama. Pengingat harian dihitung per RS.
 - Menambah super admin (SQL Editor): `insert into qc_superadmins(email) values ('nama@contoh.com');`
 
+## Parameter bawaan RS baru
+
+Saat super admin membuat rumah sakit baru, semua parameter dari RS acuan (bawaan `rsud-koltim`, diatur di `qc_app_cfg` kunci `tpl_org`) otomatis disalin, tanpa hasil QC. Lihat `supabase/template.sql`.
+
 ## Langganan (freemium)
 
 - Rumah sakit baru mendapat **uji coba gratis 1 bulan**, lalu **Rp199.000/bulan** (sudah termasuk konsultasi dan perawatan sistem). Lihat `supabase/billing.sql`.
