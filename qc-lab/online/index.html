@@ -244,6 +244,53 @@ input,select,textarea{background:light-dark(rgba(255,255,255,.72),rgba(255,255,2
  body:has(#tabs:not([hidden])) .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
  .top{padding-bottom:12px;padding-top:max(10px,env(safe-area-inset-top));-webkit-backdrop-filter:none;backdrop-filter:none;background:light-dark(#0b5f6f,#0a2a32)}
 }
+/* ---------- kontrol super admin ---------- */
+.stat-pill.tri{background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
+.kx-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}.kx-head h1{margin:0 0 4px}.kx-head .lead{margin:0}
+.kx-head .btn{display:inline-flex;align-items:center;gap:8px}.kx-head .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.kx-kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+.kx-k{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:18px;border:1px solid var(--gbrd);background:var(--glass);box-shadow:var(--gsh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--ink);font:inherit;text-align:left;min-height:104px}
+button.kx-k{cursor:pointer;transition:transform .12s,border-color .2s}button.kx-k:hover{border-color:color-mix(in srgb,var(--pri) 40%,transparent)}button.kx-k:active{transform:scale(.97)}
+.kx-k .kx-kt{font-size:13px;font-weight:600;color:var(--mute)}.kx-k b{font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.kx-k small{font-size:12px;color:var(--mute);line-height:1.3}
+.kx-k.bad b{color:var(--bad)}.kx-k.sk{background:color-mix(in srgb,var(--line) 60%,transparent);border-color:transparent;box-shadow:none}
+.kx-als{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px}
+.kx-al{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--pri) 30%,transparent);background:color-mix(in srgb,var(--pri) 9%,var(--glass));color:var(--ink);text-decoration:none;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.kx-al b{color:var(--pri)}.kx-al span{color:var(--mute);font-size:13px}.kx-al.warn{border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,var(--glass))}.kx-al.warn b{color:light-dark(#8a5a00,#ffd27a)}
+.kx-bar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.kx-search{flex:1 1 280px;display:flex;flex-direction:row;align-items:center;gap:8px;padding:0 14px;border-radius:14px;border:1px solid var(--gbrd);background:var(--glass);color:var(--mute)}
+.kx-search svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.kx-search input{flex:1;border:0;background:transparent;box-shadow:none;min-height:44px;padding:0;color:var(--ink)}
+.kx-sort{display:flex;flex-direction:row;align-items:center;gap:6px;padding:0 6px 0 14px;border-radius:14px;border:1px solid var(--gbrd);background:var(--glass);font-size:13px;font-weight:600;color:var(--mute)}.kx-sort select{border:0;background:transparent;box-shadow:none;min-height:44px;font-weight:600;color:var(--ink)}
+.kx-seg{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.kx-seg::-webkit-scrollbar{display:none}
+.kx-seg button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--gbrd);background:var(--glass);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.kx-seg button span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.kx-seg button.on{background:var(--pri);border-color:var(--pri);color:#fff}.kx-seg button.on span{color:rgba(255,255,255,.8)}
+.kx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:28px}
+.kx-row{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;border:1px solid var(--gbrd);background:var(--glass);box-shadow:var(--gsh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .12s,border-color .2s}
+.kx-row:hover{border-color:color-mix(in srgb,var(--pri) 40%,transparent)}.kx-row:active{transform:scale(.985)}.kx-row:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.kx-row.cur{border-color:color-mix(in srgb,var(--pri) 55%,transparent)}
+.kx-rh{display:flex;align-items:center;gap:12px}.kx-rn{flex:1;min-width:0}.kx-rn b{display:block;font-size:16px;line-height:1.25}.kx-rn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kx-rh .stat-pill{flex:none;font-size:12px}
+.kx-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em;background:linear-gradient(145deg,hsl(var(--h) 55% 48%),hsl(calc(var(--h) + 30) 60% 34%));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.kx-rm{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 10px;font-size:12.5px;color:var(--mute)}.kx-rm b{color:var(--ink);font-variant-numeric:tabular-nums}.kx-rm .idle b{color:var(--bad)}
+.kx-rf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.kx-sub{flex:1 1 100%;height:5px;border-radius:9px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden}.kx-sub i{display:block;height:100%;border-radius:inherit;background:var(--ok)}.kx-sub i.tri{background:var(--pri)}.kx-sub i.warn{background:var(--warn)}.kx-sub i.bad{background:var(--bad)}
+.kx-pp{padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font-weight:600}.kx-cur{margin-left:auto;font-weight:600;color:var(--pri)}
+.kx-empty{grid-column:1/-1;display:grid;gap:4px;place-items:center;padding:36px;border:1.5px dashed var(--line);border-radius:20px;color:var(--mute)}.kx-empty b{color:var(--ink)}
+.kx-h2{font-size:20px;margin:8px 0 12px;scroll-margin-top:80px}.kx-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.dlg:has(.kxd){max-width:720px}
+.kxd-h{display:flex;align-items:center;gap:14px;margin-bottom:14px}.kxd-h>div{flex:1;min-width:0}.kxd-h h3{margin:0;font-size:20px}.kxd-h p{margin:2px 0 0;font-size:13px}.kxd-h .kx-av{width:52px;height:52px;border-radius:16px;font-size:17px}
+.kxd-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.kxd-st div{padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--pri) 7%,transparent)}.kxd-st b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.kxd-st span{font-size:12px;color:var(--mute)}
+.kxd-act{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.kxd section{padding:16px 0;border-top:1px solid var(--line)}.kxd h4{margin:0 0 8px;font-size:15px}.kxd section>p{margin:0 0 10px;font-size:14px}
+.kxd-ext{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.kxd-f{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.kxd-f label{flex:1 1 160px;display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}.kxd-f.g2{display:grid;grid-template-columns:1fr 1fr}.kxd-f .full{grid-column:1/-1}
+.kxd-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.kxd-row p{margin:0;flex:1 1 260px;font-size:13.5px}
+.kxd-sus.on{background:color-mix(in srgb,var(--bad) 7%,transparent);margin:0 -14px;padding:16px 14px;border-radius:14px}
+.kxd-del h4{color:var(--bad)}
+#kd-mem .memlist{margin-top:0}
+.tabs:has(#tab-k){grid-template-columns:repeat(7,1fr)}
+@media(max-width:1100px){.kx-kpi{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.kx-kpi{grid-template-columns:repeat(2,1fr);gap:10px}.kx-k{min-height:92px;padding:12px 14px}.kx-k b{font-size:26px}.kx-list{grid-template-columns:1fr}.kx-2{grid-template-columns:1fr}.kx-head .btn{width:100%;justify-content:center}
+ .kx-rm{grid-template-columns:repeat(2,auto)}.kxd-st{grid-template-columns:repeat(2,1fr)}.kxd-f.g2{grid-template-columns:1fr}}
+@media(max-width:600px){.tabs:has(#tab-k) a{font-size:10px}.tabs:has(#tab-k) .ti{width:22px;height:22px}}
 /* ---------- dynamic island ---------- */
 .isl{position:fixed;z-index:18;top:calc(env(safe-area-inset-top) + 8px);left:50%;height:40px;min-width:120px;max-width:calc(100vw - 32px);padding:0 16px 0 14px;display:flex;align-items:center;gap:10px;border:0;border-radius:99px;background:#000;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;box-shadow:0 10px 28px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.06);white-space:nowrap;overflow:hidden;cursor:pointer;
  opacity:0;pointer-events:none;transform:translate(-50%,-14px) scale(.42,.55);transition:transform .55s cubic-bezier(.32,1.45,.45,1),opacity .22s ease}
@@ -376,9 +423,10 @@ const DAY=864e5,GRACE=3;
 const rupiah=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const tgl=t=>new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 function subInfo(){if(!org||!org.until)return null;const u=Date.parse(org.until),now=Date.now(),left=Math.ceil((u-now)/DAY);return{u,left,trial:org.plan!=='paid',expired:now>u,ro:now>u+GRACE*DAY,graceLeft:Math.ceil((u+GRACE*DAY-now)/DAY)}}
-const readOnly=()=>{const x=subInfo();return !!(x&&x.ro)};
+const readOnly=()=>{const x=subInfo();return !!(x&&x.ro)||!!(org&&org.suspended)};
 function subPill(x){x=x||subInfo();if(!x)return'';return x.ro?'<span class="stat-pill bad">Berakhir · hanya-baca</span>':x.expired?'<span class="stat-pill bad">Masa tenggang</span>':x.left<=7?`<span class="stat-pill warn">${x.trial?'Uji coba':'Aktif'} · ${x.left} hari lagi</span>`:`<span class="stat-pill">${x.trial?'Uji coba gratis':'Berlangganan'}</span>`}
 function subBar(){const el=$('#subbar');if(!el)return;const x=subInfo();el.classList.remove('bad');
+  if(org&&org.suspended){el.classList.add('bad');el.innerHTML=`<div><span>Akses ${esc(org.name)} sedang ditangguhkan oleh pengelola onlab. Data tetap bisa dilihat dan diunduh, tetapi input dan perubahan dikunci.</span></div>`;return}
   if(!x||(!x.expired&&x.left>7)||location.hash.slice(1)==='langganan'){el.innerHTML='';return}
   const t=x.ro?`Langganan onlab ${esc(org.name)} sudah berakhir. Data tetap bisa dilihat dan diunduh, tetapi input QC dikunci sampai langganan diperpanjang.`
     :x.expired?`Langganan sudah berakhir. Masa tenggang tinggal ${x.graceLeft} hari, setelah itu data hanya bisa dilihat.`
@@ -386,7 +434,7 @@ function subBar(){const el=$('#subbar');if(!el)return;const x=subInfo();el.class
   if(x.expired)el.classList.add('bad');
   el.innerHTML=`<div><span>${t}</span><a class="btn sm" href="#langganan">${isAdmin()?'Bayar langganan':'Lihat langganan'}</a></div>`}
 async function payLocked(){if(await ask('Langganan berakhir','Data hanya bisa dilihat. Perpanjang langganan onlab agar bisa menginput dan mengubah data QC lagi.',isAdmin()?'Bayar langganan':'Lihat langganan'))location.hash='langganan'}
-async function refreshOrg(){try{await loadOrgs();const o=org&&orgs.find(x=>x.org_id===org.id);if(o){org.until=o.paid_until;org.plan=o.plan;cache()}}catch(e){}subBar()}
+async function refreshOrg(){try{await loadOrgs();const o=org&&orgs.find(x=>x.org_id===org.id);if(o){org.until=o.paid_until;org.plan=o.plan;org.suspended=!!o.suspended;cache()}}catch(e){}subBar()}
 const OID=()=>org.id;
 function setSave(t){$('#savestate').textContent=t}
 function banner(t,btn,fn){$('#banner').innerHTML=t?`<div>${esc(t)}${btn?`<button class="btn sm" id="bn-b">${esc(btn)}</button>`:''}</div>`:'';if(btn)$('#bn-b').onclick=()=>{banner('');fn&&fn()}}
@@ -858,7 +906,7 @@ function vData(){
   ${isAdmin()?'<h3 style="margin-top:22px">Lainnya (admin)</h3><div class="row"><button class="btn ghost" id="d-demo">Muat data contoh</button><button class="btn danger" id="d-clr">Hapus semua data</button></div>':''}
   <p class="mute" style="margin-top:10px;font-size:14px">${state.params.length} parameter · ${state.results.length} run tercatat</p></div>
   <div class="card"><h3>Langganan onlab</h3><p>${subPill()} ${org&&org.until?`<span class="mute">${subInfo().expired?'berakhir':'aktif sampai'} ${tgl(org.until)}</span>`:''}</p><p class="mute" style="font-size:14px">Sudah termasuk konsultasi dan perawatan sistem. Lihat paket dan harga promo.</p><a class="btn ghost" href="#langganan">Kelola langganan</a></div>
-  <div class="card" id="mem"><h3>Pengguna</h3><p class="mute">Memuat…</p></div>${isSuper?'<div class="card" id="orgs"><h3>Rumah sakit</h3><p class="mute">Memuat…</p></div><div class="card" id="paya"></div><div class="card" id="paycfg"></div>':''}</div>`;
+  <div class="card" id="mem"><h3>Pengguna</h3><p class="mute">Memuat…</p></div>${isSuper?'<div class="card"><h3>Kontrol rumah sakit <small class="mute">(super admin)</small></h3><p class="mute">Pantau dan kelola semua rumah sakit: langganan, pembayaran masuk, pengguna, dan akses.</p><a class="btn" href="#kontrol">Buka Kontrol</a></div>':''}</div>`;
   membersCard();orgsCard();
   $('#labf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);if(!await ask('Simpan identitas laboratorium?',`${String(fd.get('inst')||'').trim()} · ${String(fd.get('rs')||'').trim()}`,'Simpan'))return;for(const k of ['rs','inst','kota','dpjp'])state.lab[k]=String(fd.get(k)||'').trim();save('Identitas tersimpan');setLabName()};
   $('#x-go').onclick=()=>exportXLSX($('#x-m').value||ui.month);
@@ -911,7 +959,9 @@ async function orgsCard(){
     const{error}=await sb.from('qc_members').upsert({org_id:b.dataset.join,email:me.email.toLowerCase(),role:'admin',name:myName||null},{onConflict:'org_id,email'});if(error){toast('Gagal: '+error.message);return}
     await loadOrgs();switchOrg(b.dataset.join)});
 }
-async function loadOrgs(){const[a,b]=await Promise.all([sb.rpc('qc_my_orgs'),sb.rpc('qc_is_super')]);if(a.error)throw a.error;orgs=a.data||[];isSuper=!!b.data;return orgs}
+async function loadOrgs(){const[a,b]=await Promise.all([sb.rpc('qc_my_orgs'),sb.rpc('qc_is_super')]);if(a.error)throw a.error;orgs=a.data||[];isSuper=!!b.data;
+  if(orgs.length){try{const{data:fl}=await sb.from('qc_orgs').select('id,suspended').in('id',orgs.map(o=>o.org_id));for(const o of orgs)o.suspended=!!(fl||[]).find(x=>x.id===o.org_id)?.suspended}catch(e){}}
+  superTab();return orgs}
 function pickOrg(){modal(`<h3>Pilih rumah sakit</h3><div class="orglist">${orgs.map(o=>`<button class="orgbtn${org&&org.id===o.org_id?' on':''}" data-o="${esc(o.org_id)}"><b>${esc(o.name)}</b><span>${o.role==='admin'?'Admin':'Analis'}${org&&org.id===o.org_id?' · sedang dibuka':''}</span></button>`).join('')}</div>${isSuper?'<p class="mute" style="margin-top:12px;font-size:14px">Tambah rumah sakit baru di menu Atur → Rumah sakit.</p>':''}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" id="po-x">Tutup</button></div>`,d=>{
   $('#po-x',d).onclick=closeModal;$$('[data-o]',d).forEach(b=>b.onclick=()=>{closeModal();if(!org||b.dataset.o!==org.id)switchOrg(b.dataset.o)})})}
 async function switchOrg(id){const o=orgs.find(x=>x.org_id===id);if(!o)return;
@@ -1001,7 +1051,7 @@ function islTick(){islRaf=0;const top=$('.top'),br=$('.brand');if(!top||!br)retu
   const on=top.offsetParent!==null&&y>h*.7;if(on!==islOn){islOn=on;document.body.classList.toggle('isl-on',on);isl.tabIndex=on?0:-1}
   const ip=$('.iprog');if(ip){const t=parseFloat(getComputedStyle(ip).top);ip.classList.toggle('stuck',getComputedStyle(ip).position==='sticky'&&ip.getBoundingClientRect().top<=t+1&&y>0)}}
 addEventListener('scroll',()=>{if(!islRaf)islRaf=requestAnimationFrame(islTick)},{passive:true});addEventListener('resize',()=>islTick());
-addEventListener('hashchange',()=>{if(myRole){route();subBar()}});
+addEventListener('hashchange',()=>{if(myRole){route();subBar()}else if(isSuper&&me&&location.hash==='#kontrol')vKontrol()});
 addEventListener('online',()=>{if(myRole)sync()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!myRole||syncing)return;refreshOrg();if(diff().n){sync();return}try{await loadRemote();softRender()}catch(e){}});
 function renderWho(){const w=$('#who');if(!me){w.innerHTML='';return}w.innerHTML=`<span>${esc(me.email)}${myRole?' · '+(myRole==='admin'?'Admin':'Analis'):isSuper?' · Super admin':''}</span>${org&&(orgs.length>1||isSuper)?'<button id="orgsw" class="orgsw" aria-label="Ganti rumah sakit" title="Ganti rumah sakit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M12 8v4M10 10h4"/></svg></button>':''}${org?`<button id="bell" class="bell" aria-label="Notifikasi" title="Notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellN" hidden></b></button>`:''}<button id="logout" class="logout">Keluar</button>`;$('#bell')&&($('#bell').onclick=togglePanel);$('#orgsw')&&($('#orgsw').onclick=pickOrg);updBell();$('#logout').onclick=async()=>{if(!await ask('Keluar dari onlab?',diff().n?'Ada perubahan yang belum terkirim ke server. Bila keluar sekarang perubahan itu hilang.':`Anda akan keluar dari akun ${me.email}. Notifikasi HP untuk perangkat ini juga dimatikan.`,'Keluar',true))return;try{Object.keys(localStorage).filter(k=>k.startsWith(CACHE)).forEach(k=>localStorage.removeItem(k))}catch(e){}await pushOff();await sb.auth.signOut();location.hash='';location.reload()}}
@@ -1115,9 +1165,9 @@ async function vLangganan(){
       sb.functions.invoke('qc-push',{body:{type:'pay',org:OID()}}).catch(()=>{});
       info('Bukti terkirim','Terima kasih. Langganan diperpanjang setelah pembayaran dikonfirmasi pengelola. Anda akan mendapat notifikasi.','OK');vLangganan()}
     catch(err){toast('Gagal: '+(err.message||err));btn.disabled=false;btn.textContent='Kirim bukti pembayaran'}}}
-function vLocked(){V.innerHTML=`<div class="card" style="max-width:640px;margin:24px auto;text-align:center"><h1>Input QC dikunci</h1><p>Langganan onlab ${esc(org.name)} sudah berakhir pada ${tgl(org.until)}.</p><p class="mute">Data lama tetap bisa dilihat di Grafik, Evaluasi, dan diunduh di menu Atur. Perpanjang langganan agar bisa menginput lagi.</p><a class="btn" href="#langganan">${isAdmin()?'Bayar langganan':'Lihat langganan'}</a></div>`}
+function vLocked(){if(org&&org.suspended){V.innerHTML=`<div class="card" style="max-width:640px;margin:24px auto;text-align:center"><h1>Input QC dikunci</h1><p>Akses ${esc(org.name)} sedang ditangguhkan oleh pengelola onlab.</p><p class="mute">Data lama tetap bisa dilihat di Grafik, Evaluasi, dan diunduh di menu Atur. Hubungi pengelola onlab untuk mengaktifkan kembali.</p></div>`;return}V.innerHTML=`<div class="card" style="max-width:640px;margin:24px auto;text-align:center"><h1>Input QC dikunci</h1><p>Langganan onlab ${esc(org.name)} sudah berakhir pada ${tgl(org.until)}.</p><p class="mute">Data lama tetap bisa dilihat di Grafik, Evaluasi, dan diunduh di menu Atur. Perpanjang langganan agar bisa menginput lagi.</p><a class="btn" href="#langganan">${isAdmin()?'Bayar langganan':'Lihat langganan'}</a></div>`}
 VIEWS.langganan=vLangganan;{const _in=VIEWS.input;VIEWS.input=()=>readOnly()?vLocked():_in()}
-function showSuper(){$('#tabs').hidden=true;renderWho();V.innerHTML=`<div class="auth card" style="max-width:720px"><h1>Kelola rumah sakit</h1><p class="mute">Anda super admin dan belum tergabung di rumah sakit mana pun. Tambahkan rumah sakit, lalu buka datanya.</p></div><div style="max-width:720px;margin:0 auto;display:grid;gap:16px"><div class="card" id="orgs"><p class="mute">Memuat…</p></div><div class="card" id="paya"></div><div class="card" id="paycfg"></div></div>`;orgsCard()}
+function showSuper(){$('#tabs').hidden=true;renderWho();banner('');vKontrol()}
 async function payAdmin(){const el=$('#paya');if(!el||!isSuper)return;
   const[{data:ps,error},{data:os}]=await Promise.all([sb.from('qc_payments').select('id,org_id,months,amount,method,note,status,created_at,created_by').eq('status','pending').order('created_at'),sb.from('qc_orgs').select('id,name')]);
   if(!$('#paya'))return;const on=id=>((os||[]).find(o=>o.id===id)||{}).name||id;
@@ -1138,12 +1188,126 @@ async function payCfgCard(){const el=$('#paycfg');if(!el||!isSuper)return;let cf
   f.onsubmit=async e=>{e.preventDefault();if(!await ask('Simpan tujuan pembayaran?','Admin rumah sakit akan melihat data ini saat membayar.','Simpan'))return;
     const pay={bank:f.bank.value.trim(),rek:f.rek.value.trim(),an:f.an.value.trim(),wa:f.wa.value.trim()};
     const{error}=await sb.from('qc_app_cfg').upsert([{k:'pay',v:pay},{k:'price',v:Math.max(0,+f.p1.value||0)},{k:'pricing',v:{promo:f.promo.value.trim(),strike:Math.max(0,+f.strike.value||0),plans:Object.fromEntries([1,3,6,12].map(m=>[m,Math.max(0,+f['p'+m].value||0)]))}}]);toast(error?'Gagal: '+error.message:'Tersimpan')}}
+/* ---------- kontrol super admin ---------- */
+const KX={q:'',f:'all',s:'name',rows:null,busy:false};
+const kxNow=()=>Date.now();
+function kxSt(o){const u=Date.parse(o.paid_until),now=kxNow(),left=Math.ceil((u-now)/DAY),trial=o.plan!=='paid';
+  if(o.suspended)return{k:'sus',cls:'bad',t:'Ditangguhkan',left,u,trial,att:true};
+  if(now>u+GRACE*DAY)return{k:'end',cls:'bad',t:'Berakhir',left,u,trial,att:true};
+  if(now>u)return{k:'grace',cls:'bad',t:'Masa tenggang',left,u,trial,att:true};
+  if(left<=7)return{k:'soon',cls:'warn',t:`${trial?'Uji coba':'Aktif'} · ${left} hari lagi`,left,u,trial,att:true};
+  return{k:trial?'trial':'paid',cls:trial?'tri':'',t:trial?'Uji coba':'Berlangganan',left,u,trial,att:false}}
+const kxIdle=o=>!o.last_input||(kxNow()-Date.parse(o.last_input))/DAY>=7;
+function kxRel(d){if(!d)return'Belum pernah';const n=Math.floor((Date.parse(today())-Date.parse(String(d).slice(0,10)))/DAY);return n<=0?'Hari ini':n===1?'Kemarin':n<31?`${n} hari lalu`:tgl(d)}
+const kxIni=n=>String(n||'?').replace(/^(RSUD|RSU|RS|RSIA|RSKD|KLINIK)\s+/i,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'RS';
+const kxHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const kxAv=o=>`<span class="kx-av" style="--h:${kxHue(o.id)}" aria-hidden="true">${esc(kxIni(o.name))}</span>`;
+const KXF=[['all','Semua',()=>true],['att','Perlu perhatian',o=>kxSt(o).att],['paid','Berlangganan',o=>kxSt(o).k==='paid'],['trial','Uji coba',o=>kxSt(o).k==='trial'],['idle','Tidak aktif ≥7 hari',kxIdle],['sus','Ditangguhkan',o=>o.suspended],['self','Daftar mandiri',o=>o.source==='self']];
+const KXS={name:['Nama A–Z',(a,b)=>a.name.localeCompare(b.name)],end:['Berakhir paling dekat',(a,b)=>Date.parse(a.paid_until)-Date.parse(b.paid_until)],act:['Input terakhir',(a,b)=>String(b.last_input||'').localeCompare(String(a.last_input||''))],new:['Terbaru mendaftar',(a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))]};
+function vKontrol(){
+  if(!isSuper){V.innerHTML='<div class="card"><h1>Khusus super admin</h1><p class="mute">Halaman ini hanya untuk pengelola onlab.</p></div>';return}
+  V.innerHTML=`<div class="kx">
+  <div class="kx-head"><div><h1>Kontrol rumah sakit</h1><p class="lead">Semua rumah sakit di onlab: langganan, aktivitas QC, pengguna, dan pembayaran.</p></div><button class="btn" id="kx-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah rumah sakit</button></div>
+  <div class="kx-kpi" id="kx-kpi">${'<div class="kx-k sk"></div>'.repeat(6)}</div>
+  <div id="kx-alert"></div>
+  <div class="kx-bar"><label class="kx-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="kx-q" type="search" placeholder="Cari nama, kota, atau email admin" value="${esc(KX.q)}" aria-label="Cari rumah sakit"></label>
+   <label class="kx-sort"><span>Urutkan</span><select id="kx-s">${Object.entries(KXS).map(([k,[t]])=>`<option value="${k}" ${KX.s===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
+  <div class="kx-seg" id="kx-f" role="group" aria-label="Saring"></div>
+  <div class="kx-list" id="kx-list"><p class="mute">Memuat…</p></div>
+  <h2 class="kx-h2" id="kx-pay">Pembayaran &amp; harga</h2>
+  <div class="kx-2"><div class="card" id="paya"><p class="mute">Memuat…</p></div><div class="card" id="paycfg"></div></div></div>`;
+  $('#kx-q').oninput=e=>{KX.q=e.target.value;kxList()};
+  $('#kx-s').onchange=e=>{KX.s=e.target.value;kxList()};
+  $('#kx-f').onclick=e=>{const b=e.target.closest('[data-f]');if(b){KX.f=b.dataset.f;kxList()}};
+  $('#kx-list').onclick=e=>{const b=e.target.closest('[data-kx]');if(b)kxOpen(b.dataset.kx)};
+  $('#kx-add').onclick=kxAdd;
+  kxLoad();payAdmin()}
+async function kxLoad(){const{data,error}=await sb.rpc('qc_super_overview');if(!$('#kx-list'))return;
+  if(error){$('#kx-list').innerHTML=`<p class="mute">Gagal memuat: ${esc(error.message)}</p>`;return}
+  KX.rows=data||[];kxKpi();kxList();return KX.rows}
+function kxKpi(){const R=KX.rows||[],st=R.map(kxSt),sum=k=>R.reduce((s,o)=>s+(+o[k]||0),0);
+  const att=st.filter(x=>x.att).length,pay=sum('pending_pay');
+  const K=[['Rumah sakit',R.length,`${R.filter(o=>o.source==='self').length} daftar mandiri`,'all'],['Berlangganan',st.filter(x=>x.k==='paid').length,'aktif berbayar','paid'],['Uji coba',st.filter(x=>x.k==='trial').length,'masa gratis','trial'],
+    ['Perlu perhatian',att,'berakhir, tenggang, ≤7 hari, ditangguhkan','att',att?'bad':''],['Pengguna',sum('users'),`${sum('active_users_30d')} aktif 30 hari`,null],['Run QC bulan ini',sum('runs_month'),`${sum('runs_7d')} dalam 7 hari terakhir`,'idle']];
+  $('#kx-kpi').innerHTML=K.map(([t,n,s,f,c])=>`<${f?`button type="button" data-kf="${f}"`:'div'} class="kx-k ${c||''}"><span class="kx-kt">${t}</span><b>${n.toLocaleString('id-ID')}</b><small>${esc(s)}</small></${f?'button':'div'}>`).join('');
+  $$('[data-kf]',$('#kx-kpi')).forEach(b=>b.onclick=()=>{KX.f=b.dataset.kf==='idle'?'all':b.dataset.kf;if(b.dataset.kf==='idle')KX.s='act';$('#kx-s').value=KX.s;kxList();$('#kx-f').scrollIntoView({block:'nearest',behavior:'smooth'})});
+  const al=[];if(pay)al.push(`<a class="kx-al" href="#kx-pay" data-jump="kx-pay"><b>${pay} pembayaran menunggu konfirmasi</b><span>Periksa bukti transfer dan konfirmasi agar langganan diperpanjang.</span></a>`);
+  const soon=R.filter(o=>kxSt(o).k==='soon');if(soon.length)al.push(`<button type="button" class="kx-al warn" data-af="att"><b>${soon.length} rumah sakit berakhir dalam 7 hari</b><span>${esc(soon.map(o=>o.name).slice(0,3).join(', '))}${soon.length>3?', …':''}</span></button>`);
+  $('#kx-alert').innerHTML=al.length?`<div class="kx-als">${al.join('')}</div>`:'';
+  $$('[data-jump]').forEach(a=>a.onclick=e=>{e.preventDefault();$('#'+a.dataset.jump).scrollIntoView({behavior:'smooth'})});
+  $$('[data-af]').forEach(b=>b.onclick=()=>{KX.f=b.dataset.af;KX.s='end';$('#kx-s').value='end';kxList()})}
+function kxList(){const R=KX.rows;if(!R||!$('#kx-list'))return;
+  $('#kx-f').innerHTML=KXF.map(([k,t,fn])=>{const n=R.filter(fn).length;return k!=='all'&&!n&&KX.f!==k?'':`<button type="button" data-f="${k}" class="${KX.f===k?'on':''}" aria-pressed="${KX.f===k}">${t} <span>${n}</span></button>`}).join('');
+  const q=KX.q.trim().toLowerCase(),fn=(KXF.find(x=>x[0]===KX.f)||KXF[0])[2];
+  const rows=R.filter(fn).filter(o=>!q||[o.name,o.city,o.admin_emails,o.created_by].some(v=>String(v||'').toLowerCase().includes(q))).sort(KXS[KX.s][1]);
+  $('#kx-list').innerHTML=rows.length?rows.map(o=>{const s=kxSt(o),idle=kxIdle(o),pct=Math.max(0,Math.min(100,s.left/(s.trial?30:31)*100));
+    return `<button type="button" class="kx-row${org&&org.id===o.id?' cur':''}" data-kx="${esc(o.id)}">
+    <div class="kx-rh">${kxAv(o)}<div class="kx-rn"><b>${esc(o.name)}</b><small>${esc([o.city,o.admin_emails].filter(Boolean).join(' · ')||'Belum ada admin')}</small></div><span class="stat-pill ${s.cls}">${esc(s.t)}</span></div>
+    <div class="kx-rm"><span><b>${o.users}</b> pengguna</span><span><b>${o.params}</b> parameter</span><span><b>${o.runs_month}</b> run bln ini</span><span class="${idle?'idle':''}">Input: <b>${esc(kxRel(o.last_input))}</b></span></div>
+    <div class="kx-rf"><div class="kx-sub"><i class="${s.cls}" style="width:${s.k==='sus'||s.k==='end'?100:pct}%"></i></div><small>${s.k==='sus'?'Akses dibekukan':`${s.trial?'Uji coba':'Langganan'} ${s.left>=0?'s.d.':'berakhir'} ${tgl(s.u)}`}</small>${o.pending_pay?`<span class="kx-pp">${o.pending_pay} bayar menunggu</span>`:''}${org&&org.id===o.id?'<span class="kx-cur">sedang dibuka</span>':''}</div></button>`}).join(''):`<div class="kx-empty"><b>Tidak ada rumah sakit</b><span>Ubah kata kunci atau saringan.</span></div>`}
+async function kxOpen(id,keep){const o=(KX.rows||[]).find(x=>x.id===id);if(!o)return;const s=kxSt(o);const mine=orgs.find(x=>x.org_id===id);
+  const until=new Date(o.paid_until),ymd=`${until.getFullYear()}-${String(until.getMonth()+1).padStart(2,'0')}-${String(until.getDate()).padStart(2,'0')}`;
+  const html=`<div class="kxd"><div class="kxd-h">${kxAv(o)}<div><h3>${esc(o.name)}</h3><p class="mute">${esc([o.city,o.source==='self'?'Daftar mandiri':'Ditambahkan pengelola',o.created_at?'sejak '+tgl(o.created_at):''].filter(Boolean).join(' · '))}</p></div><span class="stat-pill ${s.cls}">${esc(s.t)}</span></div>
+  <div class="kxd-st"><div><b>${o.users}</b><span>Pengguna</span></div><div><b>${o.params}</b><span>Parameter</span></div><div><b>${o.runs_month}</b><span>Run bulan ini</span></div><div><b>${esc(kxRel(o.last_input))}</b><span>Input terakhir</span></div></div>
+  <div class="kxd-act"><button class="btn" id="kd-open">${mine?'Buka data QC':'Gabung &amp; buka data'}</button>${o.contact_wa?`<a class="btn ghost" href="${esc(waLink(o.contact_wa))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+  <section><h4>Langganan</h4><p>${s.trial?'Uji coba':'Berlangganan'} · ${s.left>=0?'aktif sampai':'berakhir'} <b>${tgl(s.u)}</b>${s.left>=0?` <span class="mute">(${s.left} hari lagi)</span>`:''}${o.pending_pay?` · <a href="#kx-pay" id="kd-pay">${o.pending_pay} pembayaran menunggu</a>`:''}</p>
+   <div class="kxd-ext">${[1,3,6,12].map(m=>`<button class="btn ghost sm" data-ext="${m}">+${m} bln</button>`).join('')}</div>
+   <form id="kd-sub" class="kxd-f"><label>Berlaku sampai<input type="date" name="until" value="${ymd}" required></label><label>Paket<select name="plan"><option value="trial" ${o.plan!=='paid'?'selected':''}>Uji coba</option><option value="paid" ${o.plan==='paid'?'selected':''}>Berlangganan</option></select></label><button class="btn ghost">Simpan</button></form></section>
+  <section class="kxd-sus ${o.suspended?'on':''}"><h4>Akses</h4><div class="kxd-row"><p class="mute">${o.suspended?'Akses ditangguhkan: pengguna hanya bisa melihat dan mengunduh data, tidak bisa input atau mengubah.':'Tangguhkan bila ada pelanggaran atau tunggakan. Data tetap aman dan bisa dilihat; input dan perubahan dikunci.'}</p><button class="btn ${o.suspended?'':'danger'} sm" id="kd-sus">${o.suspended?'Aktifkan kembali':'Tangguhkan'}</button></div></section>
+  <section><h4>Pengguna</h4><div id="kd-mem"><p class="mute">Memuat…</p></div>
+   <form id="kd-mf" class="kxd-f"><label>Email<input name="email" type="email" required placeholder="nama@contoh.com"></label><label>Nama<input name="name" placeholder="opsional"></label><label>Peran<select name="role"><option value="analis">Analis</option><option value="admin">Admin</option></select></label><button class="btn ghost">Tambah</button></form></section>
+  <section><h4>Profil &amp; catatan</h4><form id="kd-pf" class="kxd-f g2"><label>Nama rumah sakit<input name="name" required value="${esc(o.name)}"></label><label>Kota<input name="city" value="${esc(o.city||'')}"></label><label>WhatsApp<input name="wa" inputmode="tel" value="${esc(o.contact_wa||'')}"></label><label class="full">Catatan internal (hanya super admin)<textarea name="note" rows="2" placeholder="mis. kontak keuangan, janji bayar">${esc(o.note||'')}</textarea></label><div class="full"><button class="btn ghost">Simpan profil</button></div></form></section>
+  <section class="kxd-del"><h4>Zona berbahaya</h4><div class="kxd-row"><p class="mute">Hapus rumah sakit beserta semua parameter, hasil QC, pengguna, dan riwayat pembayarannya. Tidak bisa dibatalkan.</p><button class="btn danger sm" id="kd-del">Hapus rumah sakit</button></div></section>
+  <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost" id="kd-x">Tutup</button></div></div>`;
+  const mount=d=>{
+    $('#kd-x',d).onclick=closeModal;
+    $('#kd-pay',d)&&($('#kd-pay',d).onclick=e=>{e.preventDefault();closeModal();$('#kx-pay')?.scrollIntoView({behavior:'smooth'})});
+    $('#kd-open',d).onclick=async()=>{if(!mine){if(!await ask('Gabung sebagai admin?',`Email Anda didaftarkan sebagai admin di ${o.name} agar bisa membuka datanya.`,'Gabung'))return;
+        const{error}=await sb.from('qc_members').upsert({org_id:id,email:me.email.toLowerCase(),role:'admin',name:myName||null},{onConflict:'org_id,email'});if(error){toast('Gagal: '+error.message);return}await loadOrgs()}
+      closeModal();location.hash='beranda';await switchOrg(id)};
+    $$('[data-ext]',d).forEach(b=>b.onclick=async()=>{const m=+b.dataset.ext;if(!await ask(`Perpanjang ${m} bulan?`,`Langganan ${o.name} diperpanjang ${m} bulan tanpa pembayaran tercatat (mis. bonus atau bayar di luar aplikasi).`,'Perpanjang'))return;
+      const{data,error}=await sb.rpc('qc_extend_org',{org:id,months:m});if(error){toast('Gagal: '+error.message);return}toast('Aktif sampai '+tgl(data));kxAfter(id)});
+    $('#kd-sub',d).onsubmit=async e=>{e.preventDefault();const f=e.target,u=new Date(f.until.value+'T23:59:00');if(!await ask('Simpan langganan?',`${o.name}: ${f.plan.value==='paid'?'Berlangganan':'Uji coba'} sampai ${tgl(u)}.`,'Simpan'))return;
+      kxUpd(id,{until:u.toISOString(),plan:f.plan.value},'Langganan disimpan')};
+    $('#kd-sus',d).onclick=async()=>{const on=!o.suspended;if(!await ask(on?'Tangguhkan akses?':'Aktifkan kembali?',on?`Pengguna ${o.name} tidak bisa lagi input atau mengubah data QC sampai diaktifkan kembali. Data tetap tersimpan.`:`Pengguna ${o.name} bisa input data QC lagi (selama langganan aktif).`,on?'Tangguhkan':'Aktifkan',on))return;
+      kxUpd(id,{suspended:on},on?'Akses ditangguhkan':'Akses diaktifkan kembali')};
+    $('#kd-pf',d).onsubmit=async e=>{e.preventDefault();const f=e.target;kxUpd(id,{name:f.name.value,city:f.city.value,wa:f.wa.value,note:f.note.value},'Profil disimpan')};
+    $('#kd-del',d).onclick=()=>kxDel(o);
+    $('#kd-mf',d).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),row={org_id:id,email:String(f.get('email')).trim().toLowerCase(),name:String(f.get('name')||'').trim()||null,role:f.get('role')};
+      const{error}=await sb.from('qc_members').upsert(row,{onConflict:'org_id,email'});if(error){toast('Gagal: '+error.message);return}toast('Pengguna ditambahkan');e.target.reset();kxMem(id,d);kxLoad()};
+    kxMem(id,d)};
+  if(keep&&!$('#modal').hidden&&$('#modal .kxd')){const dlg=$('#modal').firstElementChild,y=dlg.scrollTop;dlg.innerHTML=html;mount(dlg);dlg.scrollTop=y}
+  else modal(html,mount)}
+async function kxMem(id,d){const el=$('#kd-mem',d);if(!el)return;const{data,error}=await sb.from('qc_members').select('email,role,name,created_at').eq('org_id',id).order('created_at');
+  if(error){el.innerHTML=`<p class="mute">Gagal memuat: ${esc(error.message)}</p>`;return}
+  el.innerHTML=data.length?`<div class="memlist">${data.map(m=>`<div class="memrow"><div class="memwho"><b>${esc(m.name||m.email)}</b><small>${esc(m.email)}</small></div><div class="memact"><select data-mr="${esc(m.email)}" aria-label="Peran ${esc(m.email)}"><option value="analis" ${m.role==='analis'?'selected':''}>Analis</option><option value="admin" ${m.role==='admin'?'selected':''}>Admin</option></select><button type="button" class="unmem" data-mx="${esc(m.email)}" aria-label="Hapus akses ${esc(m.email)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Hapus</span></button></div></div>`).join('')}</div>`:'<p class="mute">Belum ada pengguna.</p>';
+  $$('[data-mr]',el).forEach(s=>s.onchange=async()=>{const{error}=await sb.from('qc_members').update({role:s.value}).eq('org_id',id).eq('email',s.dataset.mr);toast(error?'Gagal: '+error.message:'Peran diubah');kxLoad()});
+  $$('[data-mx]',el).forEach(b=>b.onclick=async()=>{if(!await ask('Hapus akses pengguna?',`${b.dataset.mx} tidak bisa lagi membuka data rumah sakit ini. Data QC yang sudah diinput tetap tersimpan.`,'Hapus akses',true))return;
+    const{error}=await sb.from('qc_members').delete().eq('org_id',id).eq('email',b.dataset.mx);toast(error?'Gagal: '+error.message:'Akses dihapus');kxMem(id,d);if(b.dataset.mx===me.email.toLowerCase())await loadOrgs();kxLoad()})}
+async function kxUpd(id,p,msg){const{error}=await sb.rpc('qc_super_update_org',{org:id,p});if(error){toast('Gagal: '+error.message);return}toast(msg);kxAfter(id)}
+async function kxAfter(id){await kxLoad();if(org&&org.id===id){await refreshOrg();const o=orgs.find(x=>x.org_id===id);if(o){org.name=o.name;setLabName();renderWho()}}else{try{await loadOrgs()}catch(e){}}kxOpen(id,true)}
+function kxDel(o){modal(`<h3>Hapus ${esc(o.name)}?</h3><p>Semua data rumah sakit ini akan dihapus permanen: ${o.params} parameter, ${o.results_total} hasil QC, ${o.users} pengguna, dan riwayat pembayaran.</p><form id="kdel" class="fgrid" style="grid-template-columns:1fr"><label>Ketik nama rumah sakit untuk konfirmasi<input name="n" autocomplete="off" placeholder="${esc(o.name)}" autofocus></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="kdel-x">Batal</button><button class="btn danger" disabled>Hapus permanen</button></div></form>`,d=>{
+  const f=$('#kdel',d),btn=$('.danger',f);f.n.oninput=()=>btn.disabled=f.n.value.trim().toUpperCase()!==o.name;$('#kdel-x',d).onclick=()=>kxOpen(o.id);
+  f.onsubmit=async e=>{e.preventDefault();btn.disabled=true;const{error}=await sb.rpc('qc_super_delete_org',{org:o.id,confirm_name:f.n.value});if(error){toast('Gagal: '+error.message);btn.disabled=false;return}
+    closeModal();toast(o.name+' dihapus');const was=org&&org.id===o.id;await loadOrgs();await kxLoad();
+    if(was){try{localStorage.removeItem('qc-org')}catch(e){}if(orgs.length)await switchOrg(orgs[0].org_id);else{org=null;myRole=null;showSuper()}location.hash='kontrol'}}})}
+function kxAdd(){modal(`<h3>Tambah rumah sakit</h3><p class="mute">Admin pertama membuat akun sendiri di halaman masuk dengan email yang didaftarkan. Rumah sakit baru mendapat salinan parameter standar dan uji coba gratis.</p><form id="kadd" class="fgrid" style="grid-template-columns:1fr"><label>Nama rumah sakit<input name="name" required placeholder="RSUD ..." autofocus></label><label>Nama instalasi<input name="inst" value="INSTALASI LABORATORIUM"></label><label>Email admin pertama<input name="email" type="email" required placeholder="admin@contoh.com"></label><label>Nama admin<input name="aname" placeholder="dr. ..."></label><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="kadd-x">Batal</button><button class="btn">Tambah</button></div></form>`,d=>{
+  $('#kadd-x',d).onclick=closeModal;
+  $('#kadd',d).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),n=String(f.get('name')).trim(),em=String(f.get('email')).trim().toLowerCase();
+    const{data,error}=await sb.rpc('qc_create_org',{org_name:n,inst:String(f.get('inst')||''),admin_email:em,admin_name:String(f.get('aname')||'')});
+    if(error){toast('Gagal: '+error.message);return}closeModal();toast('Rumah sakit ditambahkan');await kxLoad();if(data&&(KX.rows||[]).some(o=>o.id===data))kxOpen(data)}})}
+function superTab(){const t=$('#tabs');if(!t)return;let a=$('#tab-k');
+  if(isSuper&&!a){t.insertAdjacentHTML('beforeend','<a href="#kontrol" id="tab-k"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="tl">Kontrol</span><span class="ts" aria-hidden="true">Kontrol</span></a>');
+    $('#tab-k').classList.toggle('on',location.hash==='#kontrol')}
+  else if(!isSuper&&a)a.remove()}
+VIEWS.kontrol=vKontrol;
+orgsCard=async()=>{if($('#kx-list'))kxLoad()};
 function showApp(){$('#tabs').hidden=false;renderWho()}
 let booted=false,welcome=false,myName='';
 function readCache(id){try{const c=JSON.parse(localStorage.getItem(CACHE+':'+id)||'null');return c&&c.u===me.email&&c.state?c:null}catch(e){return null}}
 function applyCache(c){if(c){state=c.state;state.lab={...DEF_LAB,...(state.lab||{})};synced={p:new Map(c.synced?.p||[]),r:new Map(c.synced?.r||[]),lab:c.synced?.lab||''}}else{state={v:1,updatedAt:0,lab:{...DEF_LAB},params:[],results:[]};synced={p:new Map(),r:new Map(),lab:''}}}
 async function openOrg(o,switching){
-  unsubscribe();clearTimeout(syncTimer);org={id:o.org_id,name:o.name,until:o.paid_until,plan:o.plan};myRole=o.role;const c=readCache(o.org_id);applyCache(c);
+  unsubscribe();clearTimeout(syncTimer);org={id:o.org_id,name:o.name,until:o.paid_until,plan:o.plan,suspended:!!o.suspended};myRole=o.role;const c=readCache(o.org_id);applyCache(c);
   if(switching){ui.pid=null;closePanel();setLabName();renderWho();V.innerHTML='<p class="mute">Memuat data…</p>'}
   try{const{data:mm}=await sb.from('qc_members').select('name').eq('org_id',o.org_id).eq('email',me.email.toLowerCase()).maybeSingle();const n=(mm&&mm.name)||'';if(n){if(!ui.analyst||ui.analyst===myName)ui.analyst=n;myName=n}}catch(e){}
   if(c&&diff().n)await sync();
