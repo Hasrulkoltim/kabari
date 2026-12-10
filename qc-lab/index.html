@@ -99,6 +99,49 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 .lj-ln{fill:none;stroke:var(--pri);stroke-width:1.5}.lj-ax{stroke:var(--line)}
 .pt-terima{fill:var(--ok)}.pt-waspada{fill:var(--warn)}.pt-tolak{fill:var(--bad)}.lj-pt{stroke:var(--bg);stroke-width:1.5}
 .sp-ln{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.sp-g{stroke:var(--line);vector-effect:non-scaling-stroke}.sp-2{stroke:var(--warn);stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.7}
+/* ---------- tema kaca (glassmorphism, gaya iOS) ---------- */
+:root{--glass:light-dark(rgba(255,255,255,.56),rgba(26,36,44,.52));--glass2:light-dark(rgba(255,255,255,.8),rgba(28,40,48,.78));
+--gbrd:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.11));--gsh:0 8px 30px light-dark(rgba(20,70,84,.13),rgba(0,0,0,.38));
+--blur:blur(18px) saturate(170%);--panel:light-dark(rgba(255,255,255,.42),rgba(255,255,255,.045));--line:light-dark(rgba(20,70,84,.14),rgba(255,255,255,.1))}
+body{background:light-dark(#e8f2f4,#081014);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;background:
+ radial-gradient(38vmax 38vmax at 12% 10%,light-dark(rgba(64,196,208,.55),rgba(20,110,124,.45)),transparent 70%),
+ radial-gradient(36vmax 36vmax at 92% 14%,light-dark(rgba(150,180,255,.5),rgba(46,70,150,.4)),transparent 70%),
+ radial-gradient(40vmax 40vmax at 82% 92%,light-dark(rgba(120,224,170,.45),rgba(18,110,72,.35)),transparent 70%),
+ radial-gradient(34vmax 34vmax at 8% 88%,light-dark(rgba(255,206,160,.5),rgba(120,80,30,.3)),transparent 70%)}
+.top{background:light-dark(rgba(8,88,104,.74),rgba(8,36,44,.6));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid rgba(255,255,255,.16);padding-bottom:12px;box-shadow:0 6px 24px rgba(0,40,50,.14)}
+.brand img{border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.tabs{gap:4px;padding:4px;margin-top:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:14px;width:max-content;max-width:min(1240px,100%)}
+.tabs a{border-radius:10px;padding:8px 14px;color:rgba(255,255,255,.86)}
+.tabs a:hover{background:rgba(255,255,255,.12)}
+.tabs a.on{background:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.2));color:light-dark(#0b2d36,#fff);box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.card{background:var(--glass);border:1px solid var(--gbrd);border-radius:20px;box-shadow:var(--gsh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.pc:hover{border-color:color-mix(in srgb,var(--pri) 55%,transparent);transform:translateY(-1px)}.pc{transition:transform .15s,border-color .15s}
+input,select,textarea{background:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));border-color:var(--line);border-radius:12px}
+.btn{border-radius:12px;box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 28%,transparent);transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--glass);border-color:color-mix(in srgb,var(--pri) 40%,transparent);box-shadow:none;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.btn.danger{box-shadow:0 4px 14px color-mix(in srgb,var(--bad) 30%,transparent)}
+.chip{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lvl,.rgrid label{background:var(--panel);border-color:var(--gbrd);border-radius:14px}
+.savebar{background:var(--glass2);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gbrd);border-radius:18px;padding:12px 16px;bottom:12px;box-shadow:var(--gsh)}
+.banner div{background:light-dark(rgba(255,240,205,.78),rgba(70,52,12,.6));border:1px solid var(--gbrd);border-radius:14px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.modal{background:light-dark(rgba(16,40,48,.22),rgba(0,0,0,.45));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dlg{background:var(--glass2);border:1px solid var(--gbrd);border-radius:24px;box-shadow:0 24px 70px rgba(0,30,40,.3);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%)}
+.toast{background:light-dark(rgba(18,32,40,.82),rgba(236,246,248,.88));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:99px;padding:11px 20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tbl tfoot td{background:var(--panel)}
+.icon:hover{background:var(--panel)}
+/* dialog konfirmasi (di atas dialog lain) */
+.modal.cfm{z-index:70;animation:cfmIn .18s ease-out}
+.dlg.sm{max-width:380px;text-align:center;padding:26px 22px 20px}
+.dlg.sm h3{font-size:19px;margin:10px 0 6px}.dlg.sm p{color:var(--mute);font-size:15px;margin-bottom:18px}
+.cfm-ic{width:52px;height:52px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;color:#fff;background:var(--pri);box-shadow:0 6px 18px color-mix(in srgb,var(--pri) 40%,transparent)}
+.cfm-ic.bad{background:var(--bad);box-shadow:0 6px 18px color-mix(in srgb,var(--bad) 40%,transparent)}.cfm-ic.ok{background:var(--ok);box-shadow:0 6px 18px color-mix(in srgb,var(--ok) 40%,transparent)}
+.cfm-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cfm-b.one{grid-template-columns:1fr}.cfm-b .btn{width:100%}
+@keyframes cfmIn{from{opacity:0}to{opacity:1}}
+.modal.cfm .dlg{animation:cfmPop .2s cubic-bezier(.2,.9,.3,1.2)}@keyframes cfmPop{from{transform:scale(.92);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.modal.cfm,.modal.cfm .dlg{animation:none}.btn,.pc{transition:none}}
+@media(max-width:600px){.tabs{width:auto;border-radius:12px}.tabs a{padding:8px 11px}.card{border-radius:18px}.savebar{bottom:8px}}
 #print{display:none}
 @media print{body{background:#fff;color:#000}#app>*:not(#print){display:none!important}#print{display:block}}
 @media(max-width:600px){table.tbl{font-size:13px}.top{padding-top:10px}.savestate{display:none}.tabs a{padding:10px 12px}}
@@ -276,7 +319,13 @@ function modal(html,mount){const m=$('#modal'),d=m.firstElementChild;d.innerHTML
 function closeModal(){$('#modal').hidden=true}
 $('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-function ask(title,text,ok='Ya, lanjutkan',danger=false){return new Promise(res=>{modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row end"><button class="btn ghost" data-r="0">Batal</button><button class="btn ${danger?'danger':''}" data-r="1">${esc(ok)}</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('[data-r]');if(b){closeModal();res(b.dataset.r==='1')}}})})}
+function ask(title,text,ok='Ya, lanjutkan',danger=false){return new Promise(res=>{const o=document.createElement('div');o.className='modal cfm';
+  o.innerHTML=`<div class="dlg sm" role="alertdialog" aria-modal="true" aria-labelledby="cfm-t"><div class="cfm-ic ${danger?'bad':''}" aria-hidden="true">${danger?'!':'?'}</div><h3 id="cfm-t">${esc(title)}</h3><p>${esc(text)}</p><div class="cfm-b"><button class="btn ghost" data-r="0">Batal</button><button class="btn ${danger?'danger':''}" data-r="1">${esc(ok)}</button></div></div>`;
+  document.body.append(o);const kd=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();done(false)}};const done=v=>{removeEventListener('keydown',kd,true);o.remove();res(v)};addEventListener('keydown',kd,true);
+  o.onclick=e=>{const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1');else if(e.target===o)done(false)};o.querySelector('[data-r="1"]').focus()})}
+function info(title,text,ok='OK'){return new Promise(res=>{const o=document.createElement('div');o.className='modal cfm';
+  o.innerHTML=`<div class="dlg sm" role="alertdialog" aria-modal="true"><div class="cfm-ic ok" aria-hidden="true">✓</div><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="cfm-b one"><button class="btn" data-r="1">${esc(ok)}</button></div></div>`;
+  document.body.append(o);const done=()=>{o.remove();res()};o.onclick=e=>{if(e.target.closest('[data-r]')||e.target===o)done()};o.querySelector('[data-r]').focus()})}
 const curParam=()=>state.params.find(p=>p.id===ui.pid)||state.params[0];
 const pOpts=(sel,all)=>(all?`<option value="">Semua parameter</option>`:'')+state.params.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
 function emptyState(){V.innerHTML=`<div class="empty"><svg width="120" height="70" viewBox="0 0 120 70" aria-hidden="true"><rect x="2" y="2" width="116" height="66" rx="10" fill="none" stroke="currentColor" opacity=".2"/><path d="M10 20h100M10 50h100" stroke="#c98a00" stroke-dasharray="4 4"/><path d="M10 35h100" stroke="currentColor" opacity=".35"/><polyline points="12,36 26,30 40,40 54,33 68,27 82,38 96,31 108,35" fill="none" stroke="#0a6577" stroke-width="3" stroke-linejoin="round"/></svg>
@@ -361,9 +410,12 @@ function vInput(){
   $('#i-body').addEventListener('input',e=>{const p=state.params.find(q=>q.id===e.target.dataset.p);if(p)preview(p,$('#i-date').value,+$('#i-run').value)});
   $('#i-date').onchange=$('#i-run').onchange=()=>{ui.date=$('#i-date').value;ui.run=+$('#i-run').value;keepUI();fill()};
   $('#i-an').onchange=e=>{ui.analyst=e.target.value.trim();try{localStorage.setItem('qc-analyst',ui.analyst)}catch(_){}};
-  $('#i-save').onclick=()=>{
+  $('#i-save').onclick=async()=>{
     const date=$('#i-date').value,run=+$('#i-run').value,an=$('#i-an').value.trim();
     if(!date){toast('Pilih tanggal dulu');return}
+    {const pl=state.params.map(p=>collect(p,date,run)),nS=pl.filter(x=>x.any).length,nD=pl.filter(x=>!x.any&&x.ex).length;
+     if(!nS&&!nD){toast('Belum ada hasil yang diisi');return}
+     if(!await ask('Simpan hasil QC?',`${dateLabel(date)}, run ${run}: ${nS} parameter akan disimpan${nD?`, ${nD} hasil lama dihapus karena dikosongkan`:''}${an?` · analis ${an}`:''}.`,'Simpan'))return}
     const summary=[];let changed=0;
     for(const p of state.params){const{vals,any,ex}=collect(p,date,run);
       if(any){if(ex){ex.values=vals;ex.analyst=an||ex.analyst;ex.t={...snap(p),...(ex.t||{})}}else state.results.push({id:uid(),pid:p.id,date,run,values:vals,t:snap(p),analyst:an,action:'',ts:Date.now()});changed++}
@@ -467,11 +519,12 @@ function paramForm(orig){
         if(a.length<2){toast('Data lot ini belum cukup');return}const s=stats(a);L.mode='sd';L.a=+s.m.toFixed(4);L.b=+s.sd.toFixed(4);rd();toast(`Dihitung dari ${a.length} data${a.length<20?' (disarankan minimal 20 data)':''}`)}});
     $('#addlv',d).onclick=()=>{P.levels.push({id:uid(),name:'Level '+(P.levels.length+1),lot:'',exp:'',mode:'sd',a:'',b:''});rd()};
     $('#pf-x',d).onclick=closeModal;
-    $('#pf',d).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
+    $('#pf',d).onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
       for(const k of ['name','unit','method','instrument','subunit'])P[k]=String(fd.get(k)||'').trim();P.dec=+fd.get('dec');P.tea=num(fd.get('tea'));
       if(!P.name){toast('Nama pemeriksaan wajib diisi');return}
       for(const L of P.levels){const c=calcLevel(L);if(!L.name.trim()){toast('Nama level wajib diisi');return}if(!(c.sd>0)){toast(`Nilai target level "${L.name}" belum valid (SD harus > 0)`);return}L.name=L.name.trim();L.mean=c.mean;L.sd=c.sd;L.a=num(L.a);L.b=num(L.b)}
       P.rules=Object.fromEntries($$('[data-rule]',d).map(c=>[c.dataset.rule,c.checked]));
+      if(!await ask(orig?'Simpan perubahan parameter?':'Tambah parameter baru?',`${P.name} · ${P.levels.length} level kontrol${orig&&$('#retro',d)?.checked?' · nilai target baru juga diterapkan ke hasil lama lot yang sama':''}.`,'Simpan'))return;
       if(orig&&$('#retro',d)?.checked){for(const r of state.results)if(r.pid===P.id&&r.t)for(const L of P.levels)if(r.t[L.id]&&r.t[L.id].lot===L.lot)r.t[L.id]={m:L.mean,s:L.sd,lot:L.lot}}
       const i=state.params.findIndex(x=>x.id===P.id);if(i>=0)state.params[i]=P;else state.params.push(P);
       closeModal();save('Parameter tersimpan');route()};
@@ -489,7 +542,7 @@ function vData(){
   <div class="row"><button class="btn" id="b-dl">Unduh cadangan (.json)</button><label class="btn ghost" style="display:inline-flex;flex-direction:row;align-items:center;color:var(--pri)">Pulihkan dari file<input type="file" id="b-up" accept=".json,application/json" hidden></label></div>
   <h3 style="margin-top:22px">Lainnya</h3><div class="row"><button class="btn ghost" id="d-demo">Muat data contoh</button><button class="btn danger" id="d-clr">Hapus semua data</button></div>
   <p class="mute" style="margin-top:10px;font-size:14px">${state.params.length} parameter · ${state.results.length} run tercatat</p></div></div>`;
-  $('#labf').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const k of ['rs','inst','kota','dpjp'])state.lab[k]=String(fd.get(k)||'').trim();save('Identitas tersimpan');setLabName()};
+  $('#labf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);if(!await ask('Simpan identitas laboratorium?',`${String(fd.get('inst')||'').trim()} · ${String(fd.get('rs')||'').trim()}`,'Simpan'))return;for(const k of ['rs','inst','kota','dpjp'])state.lab[k]=String(fd.get(k)||'').trim();save('Identitas tersimpan');setLabName()};
   $('#x-go').onclick=()=>exportXLSX($('#x-m').value||ui.month);
   const rp=()=>state.params.find(p=>p.id===$('#r-p').value);
   $('#r-dl').onclick=()=>{const p=rp();if(p)downloadReport(p,$('#x-m').value||ui.month);else toast('Belum ada parameter')};
@@ -547,7 +600,8 @@ function downloadReport(p,month){download(`Laporan-QC-${p.name.replace(/[^\w-]+/
 function printReport(p,month){$('#print').innerHTML=`<style>${RCSS.replace(/body\{/,'#print{')}</style>${reportBody(p,month)}`;window.print()}
 
 /* ---------- demo data ---------- */
-function loadDemo(){
+async function loadDemo(){
+  if(!await ask('Muat data contoh?','3 parameter contoh beserta hasil QC 30 hari terakhir akan ditambahkan. Data yang sudah ada tidak dihapus.','Muat data contoh'))return;
   let seed=20261210;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
   const mk=(name,unit,method,instrument,subunit,dec,tea,lv)=>({id:uid(),name,unit,method,instrument,subunit,dec,tea,rules:{},levels:lv.map(([n,lot,m,s])=>({id:uid(),name:n,lot,exp:'2027-06-30',mode:'sd',a:m,b:s,mean:m,sd:s}))});
   const ps=[mk('Glukosa (contoh)','mg/dL','GOD-PAP','Fotometer kimia klinik','Kimia Klinik',0,10,[['Normal','N-2411',98,3.2],['Patologis','P-2411',265,8.5]]),
