@@ -3,6 +3,7 @@
 // type "run"      -> kabar run ditolak/peringatan ke anggota lain di RS yang sama (body.org)
 // type "test"     -> notifikasi uji ke perangkat pemanggil sendiri
 // type "pay"      -> kabar bukti pembayaran baru ke super admin (admin RS yang login)
+// type "neworg"   -> kabar rumah sakit baru mendaftar mandiri ke super admin (admin RS baru)
 // type "paydone"  -> kabar pembayaran dikonfirmasi/ditolak ke admin RS (super admin)
 // type "reminder" -> pengingat harian dari pg_cron (header x-cron-key): QC belum diinput + langganan hampir habis
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
       const left = Math.ceil((Date.parse(o.paid_until) - Date.now()) / 864e5);
       if ([7, 3, 1, 0, -3].includes(left)) {
         const what = o.plan === "paid" ? "Langganan" : "Masa uji coba gratis";
-        const body = left > 0 ? `${what} ${o.name} berakhir dalam ${left} hari (${tgl(o.paid_until)}). Perpanjang Rp199.000/bulan di menu Langganan.`
+        const body = left > 0 ? `${what} ${o.name} berakhir dalam ${left} hari (${tgl(o.paid_until)}). Perpanjang di menu Langganan, lebih hemat dengan paket 3, 6, atau 12 bulan.`
           : left === 0 ? `${what} ${o.name} berakhir hari ini. Masa tenggang 3 hari, setelah itu input QC dikunci.`
           : `Langganan ${o.name} sudah berakhir. Data hanya bisa dilihat sampai langganan diperpanjang.`;
         await send(await emailSubs(await adminEmails(o.id)), { title: "onlab · Langganan", body, tag: "qc-sub-" + o.id, go: "langganan" });
@@ -156,6 +157,19 @@ Deno.serve(async (req) => {
     return json(await send(await emailSubs((sup ?? []).map((s) => s.email)), {
       title: "onlab · Pembayaran baru", body: `${o?.name ?? org}: ${p.months} bulan · ${rp(p.amount)} via ${String(p.method).toUpperCase()}. Periksa bukti di Data & laporan.`,
       tag: "qc-pay-" + org, go: "data",
+    }));
+  }
+
+  if (body.type === "neworg") {
+    const org = String(body.org ?? "");
+    if (!myOrgs.has(org)) return json({ error: "bukan anggota rumah sakit ini" }, 403);
+    const { data: o } = await db.from("qc_orgs").select("name,city,contact_wa,created_by,created_at,source").eq("id", org).maybeSingle();
+    // hanya pendaftar RS mandiri, dalam 1 jam setelah mendaftar (mencegah kirim ulang berulang)
+    if (!o || o.source !== "self" || o.created_by !== email || Date.now() - Date.parse(o.created_at) > 3600e3) return json({ sent: 0 });
+    const { data: sup } = await db.from("qc_superadmins").select("email");
+    return json(await send(await emailSubs((sup ?? []).map((s) => s.email)), {
+      title: "onlab · Rumah sakit baru", body: `${o.name}${o.city ? " (" + o.city + ")" : ""} mendaftar. Admin: ${email}${o.contact_wa ? " · WA " + o.contact_wa : ""}.`,
+      tag: "qc-neworg-" + org, go: "data",
     }));
   }
 
