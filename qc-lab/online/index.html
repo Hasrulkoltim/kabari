@@ -104,12 +104,12 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 .sp-ln{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.sp-g{stroke:var(--line);vector-effect:non-scaling-stroke}.sp-2{stroke:var(--warn);stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.7}
 #print{display:none}
 .tabs[hidden]{display:none}
-.who{display:flex;gap:10px;align-items:center;font-size:13px;margin-left:12px}.who button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer}
+.who{display:flex;gap:10px;align-items:center;font-size:13px;margin-left:12px}.who button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer}.who{margin-left:auto}.brand>div:has(#labname){flex:1;min-width:0}.who .logout{background:#d93838;font-weight:600;padding:6px 12px}.who .logout:hover{background:#c22c2c}.bell{position:relative;width:36px;padding:0!important;display:grid;place-items:center}.bell svg{width:20px;height:20px}.bell b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d93838;color:#fff;font-size:11px;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--top)}#npanel{position:fixed;z-index:60;top:64px;right:max(12px,calc((100vw - 1240px)/2));width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22)}#npanel header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:inherit}#npanel header b{font-size:16px}#npanel .nlink{background:none;border:0;color:var(--pri);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}.nperm{margin:10px 14px;padding:10px 12px;border-radius:10px;background:light-dark(#eef6f8,#14323a);font-size:13px}.nperm .btn{margin-top:8px}.nitem{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 14px;font:inherit;color:inherit;cursor:pointer}.nitem:hover{background:light-dark(#f3f7f8,#10282f)}.nitem.new{background:var(--warnbg)}.nitem i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}.nitem .tolak{background:var(--bad)}.nitem .waspada{background:var(--warn)}.nitem .info{background:var(--pri)}.nitem div{min-width:0}.nitem b{display:block;font-size:14px;line-height:1.35}.nitem span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}.nempty{padding:22px 14px;text-align:center;color:var(--mute);font-size:14px}
 .auth{max-width:460px;margin:24px auto}body:has(#view>.auth) .top{display:none}.auth:has(.authlogo){margin-top:32px}.authhead{text-align:center;color:var(--mute);font-size:14px;letter-spacing:.02em;line-height:1.5}.authhead h1{margin:0 0 6px;color:var(--ink)}.authlogo{display:block;width:min(240px,70%);height:auto;margin:0 auto 10px}.auth form{display:grid;gap:12px;margin-top:14px}.auth .row{justify-content:space-between}
 .linkbtn{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;padding:6px 0}
 .banner button{margin-left:10px}
 @media print{body{background:#fff;color:#000}#app>*:not(#print){display:none!important}#print{display:block}}
-@media(max-width:600px){table.tbl{font-size:13px}.top{padding-top:10px}.savestate{display:none}.who span{display:none}.tabs a{padding:10px 12px}}
+@media(max-width:600px){table.tbl{font-size:13px}.top{padding-top:10px}.savestate{display:none}.who span{display:none}.brand{gap:10px}.brand img{width:42px;height:42px}.brand b{font-size:17px}#labname{font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.who{gap:6px;margin-left:6px}.who .logout{padding:6px 10px}#npanel{top:58px}.tabs a{padding:10px 12px}}
 </style>
 </head>
 <body>
@@ -184,7 +184,7 @@ const isAdmin=()=>myRole==='admin';
 function setSave(t){$('#savestate').textContent=t}
 function banner(t,btn,fn){$('#banner').innerHTML=t?`<div>${esc(t)}${btn?`<button class="btn sm" id="bn-b">${esc(btn)}</button>`:''}</div>`:'';if(btn)$('#bn-b').onclick=()=>{banner('');fn&&fn()}}
 const sortParams=()=>state.params.sort((a,b)=>(a.created||0)-(b.created||0)||String(a.name).localeCompare(String(b.name)));
-function cache(){try{localStorage.setItem('qc-lab',JSON.stringify(state.lab))}catch(e){}try{localStorage.setItem(CACHE,JSON.stringify({u:me&&me.email,role:myRole,state,synced:{p:[...synced.p],r:[...synced.r],lab:synced.lab}}))}catch(e){}}
+function cache(){try{updBell()}catch(e){}try{localStorage.setItem('qc-lab',JSON.stringify(state.lab))}catch(e){}try{localStorage.setItem(CACHE,JSON.stringify({u:me&&me.email,role:myRole,state,synced:{p:[...synced.p],r:[...synced.r],lab:synced.lab}}))}catch(e){}}
 function save(msg){state.updatedAt=Date.now();cache();if(msg!==false)toast(msg||'Tersimpan');setSave('Menyinkronkan…');clearTimeout(syncTimer);syncTimer=setTimeout(sync,300)}
 function diff(){
   const pu=[],pd=[],ru=[],rd=[];
@@ -223,8 +223,40 @@ function onRemote(k,pl){
   const arr=k==='p'?'params':'results',map=k==='p'?synced.p:synced.r;
   if(pl.eventType==='DELETE'){const id=pl.old&&pl.old.id;if(!id||!map.has(id))return;map.delete(id);state[arr]=state[arr].filter(x=>x.id!==id)}
   else{const o=pl.new&&pl.new.data;if(!o||!o.id)return;const j=stab(o);if(map.get(o.id)===j)return;map.set(o.id,j);const i=state[arr].findIndex(x=>x.id===o.id);if(i>=0)state[arr][i]=o;else state[arr].push(o)}
-  if(k==='p')sortParams();cache();softRender();
+  if(k==='p')sortParams();cache();softRender();if(k==='r'&&pl.eventType!=='DELETE')remoteAlert(pl.new);
 }
+/* ---------- notifikasi ---------- */
+const NSEEN='qc-notif-seen';
+const nSeen=()=>{try{return +(localStorage.getItem(NSEEN)||0)}catch(e){return 0}};
+const isoDay=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function notifs(){const out=[];if(!me||!myRole||!state.params.length)return out;const t=today(),d7=isoDay(new Date(Date.now()-7*864e5));
+  const done=new Set(state.results.filter(r=>r.date===t).map(r=>r.pid)),miss=state.params.filter(p=>!done.has(p.id));
+  if(miss.length){const d=new Date();d.setHours(8,0,0,0);out.push({k:'rem',lvl:'info',ts:d.getTime(),title:miss.length===state.params.length?'QC hari ini belum diinput':miss.length+' parameter belum diinput hari ini',body:miss.map(p=>p.name).join(', '),go:'input'})}
+  for(const p of state.params)for(const e of evalParam(p).values()){const r=e.r;if((e.status!=='tolak'&&e.status!=='waspada')||r.date<d7)continue;
+    out.push({k:r.id,lvl:e.status,ts:r.ts||Date.parse(r.date+'T12:00:00'),title:`${p.name}: ${e.status==='tolak'?'run ditolak':'peringatan'} (${e.hit.join(', ')})`,body:`${dateLabel(r.date)} · run ${r.run}${r.analyst?' · '+r.analyst:''}${e.status==='tolak'&&!r.action?' · belum ada tindakan koreksi':''}`,go:e.status==='tolak'?'evaluasi':'grafik',pid:p.id})}
+  return out.sort((a,b)=>b.ts-a.ts)}
+function updBell(){const b=$('#bellN');if(!b)return;const seen=nSeen(),n=notifs().filter(x=>x.ts>seen).length;b.hidden=!n;b.textContent=n>9?'9+':n;if($('#npanel'))renderPanel()}
+function renderPanel(){let el=$('#npanel');if(!el){el=document.createElement('div');el.id='npanel';el.setAttribute('role','dialog');el.setAttribute('aria-label','Notifikasi');document.body.append(el)}
+  const seen=+(el.dataset.seen||nSeen()),list=notifs(),N='Notification' in window;
+  const perm=!N?'':Notification.permission==='granted'?'':Notification.permission==='denied'?`<div class="nperm">Notifikasi HP diblokir. Izinkan lewat pengaturan situs di browser (ikon di samping alamat qc.kabari.online).</div>`:`<div class="nperm">Aktifkan notifikasi HP agar diberi tahu saat ada run ditolak dari perangkat lain dan diingatkan bila QC belum diinput.<br><button class="btn" id="nperm">Aktifkan notifikasi HP</button></div>`;
+  el.innerHTML=`<header><b>Notifikasi</b><button class="nlink" id="nclose">Tutup</button></header>${perm}${list.length?list.map((x,i)=>`<button class="nitem${x.ts>seen?' new':''}" data-i="${i}"><i class="${x.lvl}"></i><div><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div></button>`).join(''):'<div class="nempty">Tidak ada notifikasi. Semua QC 7 hari terakhir diterima.</div>'}`;
+  el.onclick=e=>{if(e.target.id==='nclose'){closePanel();return}
+    if(e.target.id==='nperm'){Notification.requestPermission().then(p=>{renderPanel();if(p==='granted')sysNotify('myQC','Notifikasi HP aktif.','qc-on')});return}
+    const it=e.target.closest('.nitem');if(it){const x=list[+it.dataset.i];if(x.pid)ui.pid=x.pid;closePanel();if(location.hash.slice(1)===x.go)route();else location.hash=x.go}}}
+function togglePanel(){if($('#npanel')){closePanel();return}renderPanel();const el=$('#npanel');el.style.top=Math.max(8,Math.round($('#bell').getBoundingClientRect().bottom+8))+'px';el.dataset.seen=nSeen();try{localStorage.setItem(NSEEN,Date.now())}catch(e){}const b=$('#bellN');if(b)b.hidden=true}
+function closePanel(){$('#npanel')?.remove();updBell()}
+document.addEventListener('mousedown',e=>{const el=$('#npanel');if(el&&!el.contains(e.target)&&!e.target.closest('#bell'))closePanel()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+let swReg=null;
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});
+function sysNotify(title,body,tag){if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png'};
+  try{if(swReg)swReg.showNotification(title,o);else new Notification(title,o)}catch(e){}}
+function remoteAlert(row){if(!row||!row.data||!me||row.updated_by===me.email)return;const r=row.data,p=state.params.find(q=>q.id===r.pid);if(!p)return;const e=evalParam(p).get(r.id);
+  if(!e||(e.status!=='tolak'&&e.status!=='waspada'))return;const t=`${p.name}: ${e.status==='tolak'?'RUN DITOLAK':'peringatan'} (${e.hit.join(', ')})`,b=`${dateLabel(r.date)} · run ${r.run}${r.analyst?' · '+r.analyst:''}`;
+  toast(t);sysNotify(t,b,'qc-'+r.id)}
+function remindCheck(){if(!me||!myRole)return;const h=new Date().getHours();if(h<10||h>=17)return;const k='qc-rem-'+today();try{if(localStorage.getItem(k))return}catch(e){return}
+  const n=notifs().find(x=>x.k==='rem');if(!n)return;try{localStorage.setItem(k,'1')}catch(e){}sysNotify('myQC · '+n.title,n.body,'qc-rem')}
+setInterval(remindCheck,10*60e3);
 let chan=null;
 function subscribe(){if(chan)return;chan=sb.channel('qc-sync')
   .on('postgres_changes',{event:'*',schema:'public',table:'qc_params'},pl=>onRemote('p',pl))
@@ -615,7 +647,7 @@ function setLabName(){$('#labname').textContent=[state.lab.inst,state.lab.rs].fi
 addEventListener('hashchange',()=>{if(myRole)route()});
 addEventListener('online',()=>{if(myRole)sync()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!myRole||syncing)return;if(diff().n){sync();return}try{await loadRemote();softRender()}catch(e){}});
-function renderWho(){const w=$('#who');if(!me){w.innerHTML='';return}w.innerHTML=`<span>${esc(me.email)}${myRole?' · '+(myRole==='admin'?'Admin':'Analis'):''}</span><button id="logout">Keluar</button>`;$('#logout').onclick=async()=>{if(diff().n&&!await ask('Keluar sekarang?','Ada perubahan yang belum terkirim ke server. Bila keluar sekarang perubahan itu hilang.','Tetap keluar',true))return;try{localStorage.removeItem(CACHE)}catch(e){}await sb.auth.signOut();location.hash='';location.reload()}}
+function renderWho(){const w=$('#who');if(!me){w.innerHTML='';return}w.innerHTML=`<span>${esc(me.email)}${myRole?' · '+(myRole==='admin'?'Admin':'Analis'):''}</span><button id="bell" class="bell" aria-label="Notifikasi" title="Notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellN" hidden></b></button><button id="logout" class="logout">Keluar</button>`;$('#bell').onclick=togglePanel;updBell();$('#logout').onclick=async()=>{if(diff().n&&!await ask('Keluar sekarang?','Ada perubahan yang belum terkirim ke server. Bila keluar sekarang perubahan itu hilang.','Tetap keluar',true))return;try{localStorage.removeItem(CACHE)}catch(e){}await sb.auth.signOut();location.hash='';location.reload()}}
 const base=()=>location.origin+location.pathname;
 const authErr=e=>{const m=(e&&e.message)||'';return /Invalid login/i.test(m)?'Email atau password salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan konfirmasi di email Anda.':/already registered/i.test(m)?'Email ini sudah terdaftar. Silakan masuk.':/Password should/i.test(m)?'Password minimal 6 karakter.':/email rate limit/i.test(m)?'Akun belum bisa dibuat: batas kirim email konfirmasi server sedang habis (maks. 2 email/jam). Coba lagi sekitar 1 jam lagi, atau minta admin mematikan konfirmasi email di Supabase.':/rate limit/i.test(m)?'Terlalu banyak percobaan. Tunggu beberapa menit.':m||'Gagal, periksa koneksi.'};
 function showLogin(msg){
@@ -645,7 +677,7 @@ async function afterLogin(user){
     const{data:role,error}=await sb.rpc('qc_claim_admin');if(error)throw error;myRole=role||null;
     if(!myRole){showPending();return}
     if(c&&diff().n)await sync();
-    await loadRemote();subscribe();showApp();route();setSave('Tersinkron · '+hhmm());
+    await loadRemote();subscribe();showApp();route();updBell();setTimeout(remindCheck,3000);setSave('Tersinkron · '+hhmm());
     if(!booted){booted=true;try{const t=sessionStorage.getItem('qc-toast');if(t){sessionStorage.removeItem('qc-toast');toast(t)}}catch(e){}}
   }catch(e){console.error(e);
     if(c&&c.role){myRole=c.role;showApp();route();setSave('Offline');banner('Tidak tersambung ke server: menampilkan data yang tersimpan di HP ini. Perubahan dikirim otomatis saat online.','Coba lagi',()=>afterLogin(me))}
