@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" data-keep>
+<meta name="viewport" content="width=device-width, initial-scale=1" data-keep>
+<title data-keep>QC Laboratorium Westgard</title>
+<script src="vendor/supabase.js"></script>
+<meta name="claude:search" content="Aplikasi pemantapan mutu internal (PMI) laboratorium patologi klinik: catat nilai target kontrol tiap parameter, input hasil QC harian, dan evaluasi otomatis dengan aturan Westgard multirule. Menampilkan grafik Levey-Jennings, kumulasi rerata, SD, CV, lembar evaluasi PMI, ekspor Excel dan laporan bulanan. Mirip lembar kontrol kualitas internal di laboratorium klinik. Versi online: login, data tersinkron antar HP." data-keep>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-keep>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" data-keep>
+<style data-keep>
+/*
+VOICE: clinical, calm, exact; a working tool for a clinical pathologist and analysts.
+IDEA: the lab's QC logbook and Levey-Jennings chart paper, made live.
+PICTURE: the L-J chart with SD bands and coloured points; mini L-J strips on the home screen.
+COLOUR and TYPE: white ground, deep lab teal header field, green/amber/red only for QC status; IBM Plex Sans, tabular figures.
+LAYOUT: teal top band with tabs; one working column up to 1240px; tables scroll sideways on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1417);--panel:light-dark(#f3f7f8,#151d21);--ink:light-dark(#13222b,#e4edf1);--mute:light-dark(#566874,#97aab5);
+--line:light-dark(#d6e0e4,#28343b);--pri:light-dark(#0a6577,#46bccb);--pri-ink:#fff;--top:light-dark(#0a5a6a,#0c2f37);
+--ok:light-dark(#1d7a3c,#5ccf86);--warn:light-dark(#a86f00,#f0b93a);--bad:light-dark(#c0292b,#ff7070);
+--okbg:light-dark(#e3f4e8,#143222);--warnbg:light-dark(#fff3d6,#3a2d0c);--badbg:light-dark(#fde4e4,#3d1717);
+--b3:light-dark(#fbe3e3,#33191b);--b2:light-dark(#fff6df,#2c2612);--b1:light-dark(#f2f8f4,#16221b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:28px 0 10px}h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 10px}small,.mute{color:var(--mute)}
+.top{background:var(--top);color:#fff;padding:14px max(4vw,16px) 0}
+.brand{display:flex;gap:12px;align-items:center;max-width:1240px;margin:0 auto}
+.brand b{display:block;font-size:19px;line-height:1.2}.brand span{font-size:13px;opacity:.85}
+.brand svg{flex:none}
+.savestate{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
+.tabs{display:flex;gap:2px;max-width:1240px;margin:12px auto 0;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;color:#d8eef2;text-decoration:none;padding:11px 15px;border-radius:10px 10px 0 0;font-weight:500;font-size:15px}
+.tabs a:hover{background:rgba(255,255,255,.1);color:#fff}
+.tabs a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 90px}
+.lead{color:var(--mute);max-width:70ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.end{justify-content:flex-end}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:14px 0 18px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{min-height:64px;resize:vertical;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:1px}
+.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:9px 18px;border-radius:9px;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--pri)}.btn.danger{background:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:5px 12px;font-size:14px}.btn:disabled{opacity:.5;cursor:default}
+.icon{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;min-width:36px;min-height:36px;border-radius:8px}.icon:hover{background:var(--panel);color:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin:18px 0 22px}
+.kpi b{display:block;font-size:clamp(30px,4vw,42px);line-height:1}.kpi span{font-size:14px;color:var(--mute)}
+.pc{cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;gap:8px}
+.pc:hover{border-color:var(--pri)}
+.pc .h{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.pc svg{width:100%;height:46px;display:block}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.c-terima{background:var(--okbg);color:var(--ok)}.c-waspada{background:var(--warnbg);color:var(--warn)}.c-tolak{background:var(--badbg);color:var(--bad)}.c-kosong{background:var(--panel);color:var(--mute);border:1px dashed var(--line)}
+.rules{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table.tbl{border-collapse:collapse;width:100%;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl .n{text-align:right;white-space:nowrap}
+.tbl tr.grp td{border-top:2px solid var(--line)}
+.tbl tfoot td{background:var(--panel);font-weight:500}
+.tbl input.v{width:110px;text-align:right}
+.tbl input.act{width:100%;min-width:180px;min-height:38px;padding:6px 9px;font-size:15px}
+.z{font-size:13px;color:var(--mute)}.z.w{color:var(--warn);font-weight:600}.z.b{color:var(--bad);font-weight:600}
+.savebar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.charts{display:grid;gap:14px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0 0}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:4px 18px;margin:12px 0}
+.info div{font-size:14px;color:var(--mute)}.info b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.empty{text-align:center;padding:48px 16px}.empty svg{margin-bottom:12px}
+.banner{max-width:1240px;margin:12px auto 0;padding:0 max(4vw,16px)}.banner div{background:var(--warnbg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(5,20,25,.5);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;max-width:860px;width:100%;max-height:92vh;overflow:auto;padding:22px clamp(16px,3vw,28px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlg h3{font-size:21px;margin-bottom:12px}
+.fgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.lvl{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));align-items:end}
+.lvl .calc{grid-column:1/-1;font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.rgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.rgrid label{flex-direction:row;gap:10px;align-items:start;color:var(--ink);font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.rgrid input{min-height:auto;margin-top:3px;width:18px;height:18px;flex:none}
+.rgrid b{font-weight:600}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;transition:.25s;z-index:30;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.lj-b3{fill:var(--b3)}.lj-b2{fill:var(--b2)}.lj-b1{fill:var(--b1)}.lj-m{stroke:var(--ink);stroke-width:1.2}.lj-1{stroke:var(--mute);stroke-dasharray:2 3;opacity:.7}
+.lj-2{stroke:var(--warn);stroke-dasharray:6 4}.lj-3{stroke:var(--bad)}.lj-t{fill:var(--mute);font-size:11px;font-family:inherit}.lj-tb{fill:var(--ink);font-size:11px;font-weight:600}
+.lj-ln{fill:none;stroke:var(--pri);stroke-width:1.5}.lj-ax{stroke:var(--line)}
+.pt-terima{fill:var(--ok)}.pt-waspada{fill:var(--warn)}.pt-tolak{fill:var(--bad)}.lj-pt{stroke:var(--bg);stroke-width:1.5}
+.sp-ln{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.sp-g{stroke:var(--line);vector-effect:non-scaling-stroke}.sp-2{stroke:var(--warn);stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.7}
+#print{display:none}
+.tabs[hidden]{display:none}
+.who{display:flex;gap:10px;align-items:center;font-size:13px;margin-left:12px}.who button{font:inherit;font-size:13px;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:6px 10px;min-height:32px;cursor:pointer}
+.auth{max-width:460px;margin:24px auto}.auth form{display:grid;gap:12px;margin-top:14px}.auth .row{justify-content:space-between}
+.linkbtn{background:none;border:0;color:var(--pri);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;padding:6px 0}
+.banner button{margin-left:10px}
+@media print{body{background:#fff;color:#000}#app>*:not(#print){display:none!important}#print{display:block}}
+@media(max-width:600px){table.tbl{font-size:13px}.top{padding-top:10px}.savestate{display:none}.who span{display:none}.tabs a{padding:10px 12px}}
+</style>
+</head>
+<body>
+<div id="app" data-keep>
+  <header class="top">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffffff" opacity=".14"/><path d="M5 12h30M5 28h30" stroke="#f0b93a" stroke-dasharray="3 3"/><path d="M5 20h30" stroke="#fff" opacity=".6"/><polyline points="6,21 11,17 16,23 21,19 26,14 31,22 35,18" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="26" cy="14" r="2.6" fill="#ff8a7a"/></svg>
+      <div><b>QC Laboratorium · Westgard</b><span id="labname">Pemantapan Mutu Internal</span></div>
+      <div class="savestate" id="savestate"></div><div class="who" id="who"></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Menu">
+      <a href="#beranda">Beranda</a><a href="#input">Input harian</a><a href="#grafik">Grafik L-J</a><a href="#evaluasi">Evaluasi PMI</a><a href="#parameter">Parameter</a><a href="#data">Data &amp; laporan</a>
+    </nav>
+  </header>
+  <div id="banner" class="banner"></div>
+  <main id="view"><p class="mute">Memuat…</p></main>
+  <div id="modal" class="modal" hidden><div class="dlg" role="dialog" aria-modal="true"></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="print"></div>
+</div>
+<script data-keep>
+{
+const KEY='qc-lab-westgard-v1';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const monthLabel=m=>{const[y,mo]=m.split('-');return `${BULAN[+mo-1]} ${y}`};
+const dateLabel=d=>{const[y,m,dd]=d.split('-');return `${+dd} ${BULAN[+m-1].slice(0,3)} ${y}`};
+const dim=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).trim().replace(',','.'));return isFinite(n)?n:null};
+const f=(n,d=2)=>n==null||!isFinite(n)?'–':n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fz=z=>z==null?'':(z>0?'+':z<0?'−':'')+f(Math.abs(z),1)+' SD';
+const dp=p=>Number.isInteger(p?.dec)?p.dec:2;
+const SUBUNIT=['Kimia Klinik','Hematologi','Imunoserologi','Koagulasi','Elektrolit','Urinalisis','Mikrobiologi'];
+const PRESET={'Glukosa':'mg/dL','Ureum':'mg/dL','BUN':'mg/dL','Kreatinin':'mg/dL','Asam urat':'mg/dL','Kolesterol total':'mg/dL','HDL kolesterol':'mg/dL','LDL kolesterol':'mg/dL','Trigliserida':'mg/dL','SGOT (AST)':'U/L','SGPT (ALT)':'U/L','Alkali fosfatase':'U/L','Gamma GT':'U/L','Bilirubin total':'mg/dL','Bilirubin direk':'mg/dL','Protein total':'g/dL','Albumin':'g/dL','HbA1c':'%','Natrium':'mmol/L','Kalium':'mmol/L','Klorida':'mmol/L','Kalsium':'mg/dL','CK-MB':'U/L','LDH':'U/L','Amilase':'U/L','Hemoglobin':'g/dL','Hematokrit':'%','Leukosit':'10³/µL','Eritrosit':'10⁶/µL','Trombosit':'10³/µL','MCV':'fL','MCH':'pg','MCHC':'g/dL','PT':'detik','APTT':'detik','INR':'','Fibrinogen':'mg/dL','D-dimer':'µg/mL','CRP':'mg/L','Procalcitonin':'ng/mL','Troponin I':'ng/mL'};
+
+const RULES=[
+ {id:'1-2s',kind:'warn',err:'Peringatan',def:true,desc:'Satu nilai kontrol di luar X ± 2SD',act:'Bukan penolakan. Periksa aturan Westgard lain; bila tidak ada pelanggaran lain run diterima dan hasil pasien boleh dilaporkan. Amati kecenderungan run berikutnya.'},
+ {id:'1-3s',kind:'rej',err:'Kesalahan acak',def:true,desc:'Satu nilai kontrol di luar X ± 3SD',act:'Tolak run, tunda pelaporan hasil pasien. Periksa bahan kontrol (rekonstitusi, homogenisasi, kedaluwarsa, level tertukar), gelembung/bekuan, pipet dan probe, kesalahan pencatatan. Ulangi dengan aliquot kontrol baru; bila tetap di luar batas lakukan perawatan alat atau kalibrasi ulang.'},
+ {id:'2-2s',kind:'rej',err:'Kesalahan sistematik',def:true,desc:'Dua nilai berturut-turut pada satu level, atau dua level dalam satu run, di luar 2SD pada sisi yang sama',act:'Tolak run. Periksa reagen (lot baru, kedaluwarsa, penyimpanan), kalibrator dan faktor kalibrasi, suhu inkubasi, lampu fotometer. Lakukan kalibrasi ulang lalu ulangi kontrol sebelum memeriksa sampel pasien.'},
+ {id:'R-4s',kind:'rej',err:'Kesalahan acak',def:true,desc:'Dalam satu run, satu level di atas +2SD dan level lain di bawah −2SD (rentang > 4SD)',act:'Tolak run. Masalah presisi: periksa pipet dan probe, volume sampel, homogenisasi kontrol, bekuan, kestabilan listrik dan suhu. Perbaiki penyebab lalu ulangi kontrol.'},
+ {id:'2of3-2s',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Dua dari tiga nilai terakhir di luar 2SD pada sisi yang sama',act:'Tolak run. Periksa reagen, kalibrasi, dan kondisi alat; kalibrasi ulang lalu ulangi kontrol.'},
+ {id:'3-1s',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Tiga nilai berturut-turut di luar 1SD pada sisi yang sama',act:'Tolak run. Pergeseran kecil: periksa kalibrasi, lot reagen, dan perawatan alat.'},
+ {id:'4-1s',kind:'rej',err:'Kesalahan sistematik',def:true,desc:'Empat nilai berturut-turut di luar 1SD pada sisi yang sama (satu level atau lintas level)',act:'Tolak run. Pergeseran kecil yang konsisten: periksa kalibrasi, lot reagen dan kalibrator, perawatan alat (pembersihan, lampu, filter). Kalibrasi ulang dan pantau run berikutnya.'},
+ {id:'6x',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Enam nilai berturut-turut pada sisi yang sama dari rerata',act:'Tolak run. Indikasi pergeseran (shift): periksa reagen, kalibrator, dan kalibrasi.'},
+ {id:'8x',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Delapan nilai berturut-turut pada sisi yang sama dari rerata',act:'Tolak run. Indikasi pergeseran (shift): periksa reagen, kalibrator, dan kalibrasi.'},
+ {id:'9x',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Sembilan nilai berturut-turut pada sisi yang sama dari rerata',act:'Tolak run. Indikasi pergeseran (shift): periksa reagen, kalibrator, dan kalibrasi.'},
+ {id:'10x',kind:'rej',err:'Kesalahan sistematik',def:true,desc:'Sepuluh nilai berturut-turut pada sisi yang sama dari rerata (satu level atau lintas level)',act:'Tolak run. Terjadi pergeseran (shift) atau bias: periksa lot reagen dan kalibrator baru, degradasi kontrol atau reagen, kalibrasi ulang. Evaluasi apakah nilai target kontrol perlu ditetapkan ulang.'},
+ {id:'12x',kind:'rej',err:'Kesalahan sistematik',def:false,desc:'Dua belas nilai berturut-turut pada sisi yang sama dari rerata',act:'Tolak run. Indikasi pergeseran (shift): periksa reagen, kalibrator, dan kalibrasi.'}
+];
+const RIDX=Object.fromEntries(RULES.map((r,i)=>[r.id,i])),RBY=Object.fromEntries(RULES.map(r=>[r.id,r]));
+const STAT={terima:'Diterima',waspada:'Peringatan',tolak:'Ditolak',kosong:'Belum diinput'};
+
+/* ---------- state & Supabase sync ---------- */
+const SB_URL='__SB_URL__',SB_KEY='__SB_KEY__';
+const DEF_LAB={rs:'RSUD KOLAKA TIMUR',inst:'INSTALASI LABORATORIUM PATOLOGI KLINIK',kota:'Kolaka Timur',dpjp:''};
+const CACHE='qc-online-cache-v1';
+let state={v:1,updatedAt:0,lab:{...DEF_LAB},params:[],results:[]};
+let ui={pid:null,month:today().slice(0,7),date:today(),run:1,analyst:'',warn:true};
+try{Object.assign(ui,JSON.parse(sessionStorage.getItem('qc-ui')||'{}'))}catch(e){}
+try{ui.analyst=localStorage.getItem('qc-analyst')||ui.analyst}catch(e){}
+const keepUI=()=>{try{sessionStorage.setItem('qc-ui',JSON.stringify(ui))}catch(e){}};
+const framed=false;let dlCap=null;
+let sb=null,me=null,myRole=null,synced={p:new Map(),r:new Map(),lab:''},syncing=false,again=false,syncTimer=null;
+const stab=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+const hhmm=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const isAdmin=()=>myRole==='admin';
+function setSave(t){$('#savestate').textContent=t}
+function banner(t,btn,fn){$('#banner').innerHTML=t?`<div>${esc(t)}${btn?`<button class="btn sm" id="bn-b">${esc(btn)}</button>`:''}</div>`:'';if(btn)$('#bn-b').onclick=()=>{banner('');fn&&fn()}}
+const sortParams=()=>state.params.sort((a,b)=>(a.created||0)-(b.created||0)||String(a.name).localeCompare(String(b.name)));
+function cache(){try{localStorage.setItem(CACHE,JSON.stringify({u:me&&me.email,role:myRole,state,synced:{p:[...synced.p],r:[...synced.r],lab:synced.lab}}))}catch(e){}}
+function save(msg){state.updatedAt=Date.now();cache();if(msg!==false)toast(msg||'Tersimpan');setSave('Menyinkronkan…');clearTimeout(syncTimer);syncTimer=setTimeout(sync,300)}
+function diff(){
+  const pu=[],pd=[],ru=[],rd=[];
+  const cp=new Map(state.params.map(p=>[p.id,stab(p)]));for(const[id,j]of cp)if(synced.p.get(id)!==j)pu.push([id,j]);for(const id of synced.p.keys())if(!cp.has(id))pd.push(id);
+  const cr=new Map(state.results.map(r=>[r.id,stab(r)]));for(const[id,j]of cr)if(synced.r.get(id)!==j)ru.push([id,j]);for(const id of synced.r.keys())if(!cr.has(id))rd.push(id);
+  const lj=stab(state.lab);return{pu,pd,ru,rd,lj,lab:lj!==synced.lab,n:pu.length+pd.length+ru.length+rd.length+(lj!==synced.lab?1:0)};
+}
+async function sync(){
+  if(!sb||!myRole)return;
+  if(syncing){again=true;return}syncing=true;
+  try{
+    const d=diff();if(!d.n){setSave('Tersinkron · '+hhmm());return}
+    const who=me.email,chunk=a=>{const o=[];for(let i=0;i<a.length;i+=400)o.push(a.slice(i,i+400));return o},chk=r=>{if(r.error)throw r.error};
+    for(const c of chunk(d.pu))chk(await sb.from('qc_params').upsert(c.map(([id,j])=>({id,data:JSON.parse(j),updated_by:who}))));
+    for(const c of chunk(d.ru))chk(await sb.from('qc_results').upsert(c.map(([id,j])=>{const r=JSON.parse(j);return{id,pid:r.pid,date:r.date,data:r,updated_by:who}})));
+    for(const c of chunk(d.rd))chk(await sb.from('qc_results').delete().in('id',c));
+    for(const c of chunk(d.pd))chk(await sb.from('qc_params').delete().in('id',c));
+    if(d.lab)chk(await sb.from('qc_settings').upsert({id:'lab',data:JSON.parse(d.lj)}));
+    d.pu.forEach(([id,j])=>synced.p.set(id,j));d.ru.forEach(([id,j])=>synced.r.set(id,j));d.rd.forEach(id=>synced.r.delete(id));d.pd.forEach(id=>synced.p.delete(id));if(d.lab)synced.lab=d.lj;
+    cache();setSave('Tersinkron · '+hhmm());
+  }catch(e){console.error(e);setSave('Belum tersinkron');toast('Belum tersimpan ke server ('+(e.message||'offline')+'). Data aman di HP ini dan dikirim otomatis saat online.');clearTimeout(syncTimer);syncTimer=setTimeout(sync,15000)}
+  finally{syncing=false;if(again){again=false;sync()}}
+}
+async function fetchAll(table){const out=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(table).select('id,data').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out}
+async function loadRemote(){
+  const[ps,rs,st]=await Promise.all([fetchAll('qc_params'),fetchAll('qc_results'),sb.from('qc_settings').select('id,data')]);if(st.error)throw st.error;
+  const lab=(st.data.find(x=>x.id==='lab')||{}).data||{};
+  state={v:1,updatedAt:Date.now(),lab:{...DEF_LAB,...lab},params:ps.map(x=>x.data),results:rs.map(x=>x.data)};sortParams();
+  synced={p:new Map(state.params.map(p=>[p.id,stab(p)])),r:new Map(state.results.map(r=>[r.id,stab(r)])),lab:stab(state.lab)};cache();setLabName();
+}
+let rTimer=null;
+function softRender(){clearTimeout(rTimer);rTimer=setTimeout(()=>{const v=location.hash.slice(1);const busy=!$('#modal').hidden||document.activeElement?.matches?.('#view input,#view textarea,#view select');
+  if(v==='input'||busy){banner('Ada data baru dari perangkat lain.','Tampilkan',route);return}route()},400)}
+function onRemote(k,pl){
+  if(k==='s'){const n=pl.new;if(n&&n.id==='lab'){const j=stab({...DEF_LAB,...n.data});if(j!==synced.lab){state.lab=JSON.parse(j);synced.lab=j;setLabName();cache()}}return}
+  const arr=k==='p'?'params':'results',map=k==='p'?synced.p:synced.r;
+  if(pl.eventType==='DELETE'){const id=pl.old&&pl.old.id;if(!id||!map.has(id))return;map.delete(id);state[arr]=state[arr].filter(x=>x.id!==id)}
+  else{const o=pl.new&&pl.new.data;if(!o||!o.id)return;const j=stab(o);if(map.get(o.id)===j)return;map.set(o.id,j);const i=state[arr].findIndex(x=>x.id===o.id);if(i>=0)state[arr][i]=o;else state[arr].push(o)}
+  if(k==='p')sortParams();cache();softRender();
+}
+let chan=null;
+function subscribe(){if(chan)return;chan=sb.channel('qc-sync')
+  .on('postgres_changes',{event:'*',schema:'public',table:'qc_params'},pl=>onRemote('p',pl))
+  .on('postgres_changes',{event:'*',schema:'public',table:'qc_results'},pl=>onRemote('r',pl))
+  .on('postgres_changes',{event:'*',schema:'public',table:'qc_settings'},pl=>onRemote('s',pl)).subscribe()}
+
+/* ---------- Westgard engine ---------- */
+const tgt=(r,L)=>r.t?.[L.id]||{m:L.mean,s:L.sd,lot:L.lot};
+const snap=p=>Object.fromEntries(p.levels.map(L=>[L.id,{m:L.mean,s:L.sd,lot:L.lot}]));
+const rulesOn=p=>new Set(RULES.filter(R=>p.rules?.[R.id]??R.def).map(R=>R.id));
+const byRun=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.run-b.run;
+function evalParam(p,extra){
+  let rs=state.results.filter(r=>r.pid===p.id);
+  if(extra){rs=rs.filter(r=>r.id!==extra.id&&!(r.date===extra.date&&r.run===extra.run));rs.push(extra)}
+  rs.sort(byRun);
+  const on=rulesOn(p),hist={},across=[],out=new Map();
+  const side=(a,l)=>!!a&&(a.every(z=>z>l)||a.every(z=>z<-l));
+  for(const r of rs){
+    const pts=[];
+    for(const L of p.levels){const v=num(r.values?.[L.id]);if(v==null)continue;const t=tgt(r,L);if(!(t.s>0))continue;pts.push({lid:L.id,v,z:(v-t.m)/t.s,lot:t.lot})}
+    const W=(x,n)=>{const a=(hist[x.lid]||[]).filter(h=>h.lot===x.lot).map(h=>h.z).slice(-(n-1)).concat(x.z);return a.length===n?a:null};
+    const A=n=>{const a=across.concat(pts.map(x=>x.z)).slice(-n);return a.length===n?a:null};
+    const multi=pts.length>1,hit=[];
+    const chk=(id,fn)=>{if(on.has(id)&&fn())hit.push(id)};
+    chk('1-3s',()=>pts.some(x=>Math.abs(x.z)>3));
+    chk('2-2s',()=>pts.some(x=>side(W(x,2),2))||pts.filter(x=>x.z>2).length>1||pts.filter(x=>x.z<-2).length>1);
+    chk('R-4s',()=>pts.some(x=>x.z>2)&&pts.some(x=>x.z<-2));
+    chk('2of3-2s',()=>pts.some(x=>{if(Math.abs(x.z)<=2)return false;const s=Math.sign(x.z),a=W(x,3);return !!a&&a.filter(z=>z*s>2).length>=2}));
+    for(const k of [3,4])chk(k+'-1s',()=>pts.some(x=>side(W(x,k),1))||(multi&&side(A(k),1)));
+    for(const n of [6,8,9,10,12])chk(n+'x',()=>pts.some(x=>side(W(x,n),0))||(multi&&side(A(n),0)));
+    const rej=hit.length>0;
+    if(on.has('1-2s')&&pts.some(x=>Math.abs(x.z)>2))hit.push('1-2s');
+    hit.sort((a,b)=>RIDX[a]-RIDX[b]);
+    const status=!pts.length?'kosong':rej?'tolak':hit.length?'waspada':'terima';
+    out.set(r.id,{r,pts,hit,status});
+    if(status==='terima'||status==='waspada'){for(const x of pts)(hist[x.lid]??=[]).push(x);across.push(...pts.map(x=>x.z))}
+  }
+  return out;
+}
+const errTypes=hit=>[...new Set(hit.filter(h=>!(h==='1-2s'&&hit.length>1)).map(h=>RBY[h].err))].join(', ');
+const suggest=hit=>{const rj=hit.filter(h=>h!=='1-2s');return (rj.length?rj:hit).map(h=>RBY[h].act).filter((v,i,a)=>a.indexOf(v)===i).join(' ')};
+function stats(a){const n=a.length;if(!n)return{n:0};const m=a.reduce((s,x)=>s+x,0)/n;const sd=n>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(n-1)):null;return{n,m,sd,cv:sd!=null&&m?sd/Math.abs(m)*100:null}}
+const chip=(st,hit)=>`<span class="chip c-${st}">${STAT[st]}</span>${hit&&hit.length?` <span class="rules">${esc(hit.join(', '))}</span>`:''}`;
+const zcls=z=>Math.abs(z)>3?'b':Math.abs(z)>2?'w':'';
+
+/* ---------- helpers ---------- */
+const V=$('#view');
+let ro=null;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200)}
+function modal(html,mount){const m=$('#modal'),d=m.firstElementChild;d.innerHTML=html;m.hidden=false;mount&&mount(d);(d.querySelector('[autofocus]')||d.querySelector('input,select,textarea,button'))?.focus()}
+function closeModal(){$('#modal').hidden=true}
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+function ask(title,text,ok='Ya, lanjutkan',danger=false){return new Promise(res=>{modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row end"><button class="btn ghost" data-r="0">Batal</button><button class="btn ${danger?'danger':''}" data-r="1">${esc(ok)}</button></div>`,d=>{d.onclick=e=>{const b=e.target.closest('[data-r]');if(b){closeModal();res(b.dataset.r==='1')}}})})}
+const curParam=()=>state.params.find(p=>p.id===ui.pid)||state.params[0];
+const pOpts=(sel,all)=>(all?`<option value="">Semua parameter</option>`:'')+state.params.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+function emptyState(){V.innerHTML=`<div class="empty"><svg width="120" height="70" viewBox="0 0 120 70" aria-hidden="true"><rect x="2" y="2" width="116" height="66" rx="10" fill="none" stroke="currentColor" opacity=".2"/><path d="M10 20h100M10 50h100" stroke="#c98a00" stroke-dasharray="4 4"/><path d="M10 35h100" stroke="currentColor" opacity=".35"/><polyline points="12,36 26,30 40,40 54,33 68,27 82,38 96,31 108,35" fill="none" stroke="#0a6577" stroke-width="3" stroke-linejoin="round"/></svg>
+<h1>Belum ada parameter</h1><p class="lead" style="margin:0 auto 18px">Tambahkan parameter pemeriksaan beserta nilai target kontrol (rata-rata dan SD, atau rentang dari insert kontrol). Setelah itu hasil QC harian bisa diinput dan dievaluasi otomatis dengan aturan Westgard.</p>
+<div class="row" style="justify-content:center"><button class="btn" id="e-add">Tambah parameter</button>${isAdmin()?'<button class="btn ghost" id="e-demo">Coba dengan data contoh</button>':''}</div></div>`;
+$('#e-add').onclick=()=>paramForm();$('#e-demo')&&($('#e-demo').onclick=loadDemo)}
+
+/* ---------- Levey-Jennings chart ---------- */
+function ljSVG(p,L,items,month,W,H){
+  const small=W<520,pl=small?8:12,pr=small?58:84,pt=10,pb=24,iw=W-pl-pr,ih=H-pt-pb,days=dim(month);
+  const X=d=>pl+(d-.5)/days*iw,Y=z=>pt+(4-Math.max(-4,Math.min(4,z)))/8*ih,d=dp(p);
+  let s=`<rect class="lj-b3" x="${pl}" y="${Y(4)}" width="${iw}" height="${Y(3)-Y(4)}"/><rect class="lj-b3" x="${pl}" y="${Y(-3)}" width="${iw}" height="${Y(-4)-Y(-3)}"/>`+
+  `<rect class="lj-b2" x="${pl}" y="${Y(3)}" width="${iw}" height="${Y(2)-Y(3)}"/><rect class="lj-b2" x="${pl}" y="${Y(-2)}" width="${iw}" height="${Y(-3)-Y(-2)}"/>`+
+  `<rect class="lj-b1" x="${pl}" y="${Y(1)}" width="${iw}" height="${Y(-1)-Y(1)}"/>`;
+  for(const k of [3,2,1,0,-1,-2,-3]){const c=k===0?'lj-m':'lj-'+Math.abs(k);s+=`<line class="${c}" x1="${pl}" x2="${pl+iw}" y1="${Y(k)}" y2="${Y(k)}"/>`;
+    if(small&&Math.abs(k)===1)continue;
+    s+=`<text class="${k===0?'lj-tb':'lj-t'}" x="${pl+iw+6}" y="${Y(k)+4}">${k===0?'X':(k>0?'+':'−')+Math.abs(k)+'SD'}${small?'':' '+esc(f(L.mean+k*L.sd,d))}</text>`}
+  const step=iw/days>20?1:iw/days>9?2:5;
+  for(let i=1;i<=days;i++){if(i===1||i%step===0)s+=`<text class="lj-t" x="${X(i)}" y="${H-6}" text-anchor="middle">${i}</text>`;s+=`<line class="lj-ax" x1="${X(i)}" x2="${X(i)}" y1="${pt+ih}" y2="${pt+ih+4}"/>`}
+  const pts=items.map(it=>({...it,x:X(it.day+(it.run-1)*.22),y:Y(it.z)}));
+  if(pts.length>1)s+=`<polyline class="lj-ln" points="${pts.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ')}"/>`;
+  for(const q of pts){const out=Math.abs(q.z)>4;s+=`<circle class="lj-pt pt-${q.status}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${out?6:4.5}"><title>${esc(dateLabel(q.date))} run ${q.run}: ${esc(f(q.v,d))} (${esc(fz(q.z))})${q.hit.length?' – '+esc(q.hit.join(', ')):''}</title></circle>`;
+    if(out)s+=`<text class="lj-tb" x="${q.x+8}" y="${q.y+(q.z>0?12:-4)}">${esc(fz(q.z))}</text>`}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Grafik Levey-Jennings ${esc(p.name)} kontrol ${esc(L.name)}">${s}</svg>`;
+}
+function ljItems(p,L,rows){const out=[];for(const e of rows){const x=e.pts.find(q=>q.lid===L.id);if(x)out.push({date:e.r.date,day:+e.r.date.slice(8),run:e.r.run,v:x.v,z:x.z,status:e.status,hit:e.hit})}return out}
+function spark(p,ev){
+  const rs=[...ev.values()].filter(e=>e.pts.length).slice(-20);if(!rs.length)return '<svg viewBox="0 0 100 40" preserveAspectRatio="none"><line class="sp-g" x1="0" x2="100" y1="20" y2="20"/></svg>';
+  const n=rs.length,X=i=>n<2?50:i/(n-1)*100,Y=z=>20-Math.max(-4,Math.min(4,z))*4.5,cols=['var(--pri)','var(--bad)','var(--warn)','var(--ok)'];
+  let s=`<line class="sp-2" x1="0" x2="100" y1="${Y(2)}" y2="${Y(2)}"/><line class="sp-2" x1="0" x2="100" y1="${Y(-2)}" y2="${Y(-2)}"/><line class="sp-g" x1="0" x2="100" y1="20" y2="20"/>`;
+  p.levels.forEach((L,li)=>{const a=[];rs.forEach((e,i)=>{const q=e.pts.find(x=>x.lid===L.id);if(q)a.push(X(i).toFixed(1)+','+Y(q.z).toFixed(1))});if(a.length)s+=`<polyline class="sp-ln" stroke="${cols[li%4]}" points="${a.join(' ')}"/>`});
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+}
+
+/* ---------- views ---------- */
+function vBeranda(){
+  if(!state.params.length)return emptyState();
+  const t=today(),m=t.slice(0,7);let done=0,rej=0,warn=0,monthRej=0;
+  const cards=state.params.map(p=>{const ev=evalParam(p);const all=[...ev.values()];const tr=all.filter(e=>e.r.date===t);const last=tr[tr.length-1];
+    if(last){done++;if(last.status==='tolak')rej++;else if(last.status==='waspada')warn++}
+    const mr=all.filter(e=>e.r.date.startsWith(m)&&e.status==='tolak').length;monthRej+=mr;
+    return `<button class="card pc" data-p="${esc(p.id)}"><div class="h"><div><h3 style="margin:0">${esc(p.name)}</h3><small>${esc([p.subunit,p.unit].filter(Boolean).join(' · '))} · ${p.levels.length} level</small></div>${last?chip(last.status):chip('kosong')}</div>${spark(p,ev)}<small>${last&&last.hit.length?'Hari ini: '+esc(last.hit.join(', '))+' · ':''}${mr?mr+' run ditolak bulan ini':'Tidak ada run ditolak bulan ini'}</small></button>`}).join('');
+  V.innerHTML=`<h1>QC hari ini, ${esc(dateLabel(t))}</h1><p class="lead">Ringkasan status kontrol kualitas internal setiap parameter. Garis kecil menunjukkan 20 run terakhir (garis kuning = batas ±2SD).</p>
+  <div class="kpis"><div class="kpi"><b>${done}/${state.params.length}</b><span>parameter sudah diinput</span></div><div class="kpi"><b style="color:var(--bad)">${rej}</b><span>ditolak hari ini</span></div><div class="kpi"><b style="color:var(--warn)">${warn}</b><span>peringatan 1-2s</span></div><div class="kpi"><b>${monthRej}</b><span>run ditolak bulan ini</span></div></div>
+  <div class="row" style="margin-bottom:18px"><a class="btn" href="#input" id="b-in" style="text-decoration:none">Input QC hari ini</a></div>
+  <div class="grid">${cards}</div>`;
+  $('#b-in').onclick=()=>{ui.date=t;ui.run=1;keepUI()};
+  $$('.pc',V).forEach(b=>b.onclick=()=>{ui.pid=b.dataset.p;ui.month=m;keepUI();location.hash='grafik'});
+}
+
+function vInput(){
+  if(!state.params.length)return emptyState();
+  V.innerHTML=`<h1>Input hasil QC harian</h1><p class="lead">Isi hasil kontrol semua parameter sekaligus. Nilai z dan status Westgard langsung dihitung saat diketik. Kosongkan baris parameter yang tidak diperiksa.</p>
+  <div class="ctl"><label>Tanggal<input type="date" id="i-date" value="${esc(ui.date)}"></label>
+  <label>Run ke-<select id="i-run">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==ui.run?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Analis<input id="i-an" value="${esc(ui.analyst)}" placeholder="Nama analis" autocomplete="name"></label></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol / lot</th><th class="n">Target X ± SD</th><th class="n">Batas ±2SD</th><th class="n">Hasil</th><th class="n">z</th><th>Westgard</th></tr></thead><tbody id="i-body"></tbody></table></div>
+  <div class="savebar"><span class="mute" id="i-sum"></span><button class="btn" id="i-save">Simpan hasil QC</button></div>`;
+  const fill=()=>{
+    const date=$('#i-date').value||today(),run=+$('#i-run').value;
+    $('#i-body').innerHTML=state.params.map(p=>{const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);const d=dp(p);
+      return p.levels.map((L,i)=>{const t=ex?tgt(ex,L):{m:L.mean,s:L.sd,lot:L.lot};const v=ex?.values?.[L.id];
+        return `<tr class="${i===0?'grp':''}">${i===0?`<td rowspan="${p.levels.length}"><b>${esc(p.name)}</b><br><small>${esc(p.unit||'')}</small></td>`:''}
+        <td>${esc(L.name)}<br><small>${esc(t.lot||'–')}</small></td><td class="n">${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}</td><td class="n">${esc(f(t.m-2*t.s,d))} – ${esc(f(t.m+2*t.s,d))}</td>
+        <td class="n"><input class="v" inputmode="decimal" data-p="${esc(p.id)}" data-l="${esc(L.id)}" value="${v==null?'':esc(String(v).replace('.',','))}" aria-label="Hasil ${esc(p.name)} ${esc(L.name)}"></td>
+        <td class="n"><span class="z" id="z-${esc(p.id)}-${esc(L.id)}"></span></td>${i===0?`<td rowspan="${p.levels.length}" id="st-${esc(p.id)}"></td>`:''}</tr>`}).join('')}).join('');
+    state.params.forEach(p=>preview(p,date,run));
+  };
+  const collect=(p,date,run)=>{const vals={};let any=false;for(const L of p.levels){const el=$(`input[data-p="${CSS.escape(p.id)}"][data-l="${CSS.escape(L.id)}"]`);const n=num(el?.value);if(n!=null){vals[L.id]=n;any=true}}const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);return{vals,any,ex}};
+  const preview=(p,date,run)=>{const{vals,any,ex}=collect(p,date,run);const st=$('#st-'+CSS.escape(p.id));
+    for(const L of p.levels){const z=$('#z-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(z){z.textContent='';z.className='z'}}
+    if(!any){st.innerHTML=ex?'<small>Akan dihapus</small>':'';return}
+    const tmp={id:ex?.id||'__tmp',pid:p.id,date,run,values:vals,t:{...snap(p),...(ex?.t||{})}};const e=evalParam(p,tmp).get(tmp.id);
+    for(const x of e.pts){const z=$('#z-'+CSS.escape(p.id)+'-'+CSS.escape(x.lid));if(z){z.textContent=fz(x.z);z.className='z '+zcls(x.z)}}
+    st.innerHTML=chip(e.status,e.hit);
+    const n=state.params.filter(q=>collect(q,date,run).any).length;$('#i-sum').textContent=`${n} parameter terisi`;
+  };
+  $('#i-body').addEventListener('input',e=>{const p=state.params.find(q=>q.id===e.target.dataset.p);if(p)preview(p,$('#i-date').value,+$('#i-run').value)});
+  $('#i-date').onchange=$('#i-run').onchange=()=>{ui.date=$('#i-date').value;ui.run=+$('#i-run').value;keepUI();fill()};
+  $('#i-an').onchange=e=>{ui.analyst=e.target.value.trim();try{localStorage.setItem('qc-analyst',ui.analyst)}catch(_){}};
+  $('#i-save').onclick=()=>{
+    const date=$('#i-date').value,run=+$('#i-run').value,an=$('#i-an').value.trim();
+    if(!date){toast('Pilih tanggal dulu');return}
+    const summary=[];let changed=0;
+    for(const p of state.params){const{vals,any,ex}=collect(p,date,run);
+      if(any){if(ex){ex.values=vals;ex.analyst=an||ex.analyst;ex.t={...snap(p),...(ex.t||{})}}else state.results.push({id:uid(),pid:p.id,date,run,values:vals,t:snap(p),analyst:an,action:'',ts:Date.now()});changed++}
+      else if(ex){state.results=state.results.filter(r=>r!==ex);changed++}
+    }
+    if(!changed){toast('Belum ada hasil yang diisi');return}
+    for(const p of state.params){const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);if(ex){const e=evalParam(p).get(ex.id);summary.push({p,e})}}
+    save(false);
+    const bad=summary.filter(s=>s.e.status!=='terima');
+    modal(`<h3>Hasil QC ${esc(dateLabel(date))}, run ${run}</h3><table class="tbl"><tbody>${summary.map(({p,e})=>`<tr><td><b>${esc(p.name)}</b></td><td>${chip(e.status,e.hit)}</td></tr>${e.status!=='terima'?`<tr><td colspan="2"><small><b>${esc(errTypes(e.hit))}.</b> ${esc(suggest(e.hit))}</small></td></tr>`:''}`).join('')}</tbody></table>
+    <p class="mute" style="margin-top:12px">${bad.length?'Catat masalah dan tindakan koreksi di halaman Evaluasi PMI.':'Semua run diterima. Hasil pasien boleh dilaporkan.'}</p><div class="row end">${bad.length?'<a class="btn ghost" href="#evaluasi" data-c>Ke Evaluasi PMI</a>':''}<button class="btn" data-c>Selesai</button></div>`,d=>d.onclick=e=>{if(e.target.closest('[data-c]')){ui.month=date.slice(0,7);keepUI();closeModal()}});
+    fill();
+  };
+  fill();
+}
+
+function monthRows(p,month){return [...evalParam(p).values()].filter(e=>e.r.date.startsWith(month))}
+function cumul(p,rows){return p.levels.map(L=>{const a=rows.filter(e=>e.status!=='tolak').map(e=>e.pts.find(x=>x.lid===L.id)?.v).filter(v=>v!=null);const s=stats(a);const bias=s.n&&L.mean?(s.m-L.mean)/L.mean*100:null;const sig=p.tea&&s.cv?(p.tea-Math.abs(bias||0))/s.cv:null;return{L,...s,bias,sig}})}
+function vGrafik(){
+  const p=curParam();if(!p)return emptyState();ui.pid=p.id;
+  const rows=monthRows(p,ui.month),d=dp(p),cs=cumul(p,rows),analysts=[...new Set(rows.map(e=>e.r.analyst).filter(Boolean))].join(', ');
+  V.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Grafik Levey-Jennings</h1>
+  <div class="row"><button class="btn ghost sm" id="g-dl">Unduh laporan (.html)</button>${framed?'':'<button class="btn sm" id="g-pr">Cetak laporan</button>'}</div></div>
+  <div class="ctl"><label>Parameter<select id="g-p">${pOpts(p.id)}</select></label><label>Bulan<input type="month" id="g-m" value="${esc(ui.month)}"></label></div>
+  <div class="info"><div>Pemeriksaan<b>${esc(p.name)}</b></div><div>Satuan<b>${esc(p.unit||'–')}</b></div><div>Metode<b>${esc(p.method||'–')}</b></div><div>Instrumen<b>${esc(p.instrument||'–')}</b></div><div>Sub unit<b>${esc(p.subunit||'–')}</b></div><div>Analis<b>${esc(analysts||'–')}</b></div></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Kontrol</th><th>No. lot</th><th>Kedaluwarsa</th><th class="n">Nilai rata-rata</th><th class="n">SD</th><th class="n">Batas peringatan (X ± 2SD)</th><th class="n">Batas tolak (X ± 3SD)</th></tr></thead><tbody>${p.levels.map(L=>`<tr><td>${esc(L.name)}</td><td>${esc(L.lot||'–')}</td><td>${L.exp?esc(dateLabel(L.exp)):'–'}</td><td class="n">${esc(f(L.mean,d))}</td><td class="n">${esc(f(L.sd,d+1))}</td><td class="n">${esc(f(L.mean-2*L.sd,d))} – ${esc(f(L.mean+2*L.sd,d))}</td><td class="n">${esc(f(L.mean-3*L.sd,d))} – ${esc(f(L.mean+3*L.sd,d))}</td></tr>`).join('')}</tbody></table></div>
+  <h2>${esc(monthLabel(ui.month))}</h2>
+  <div class="charts">${p.levels.map(L=>`<div class="card"><h3>Kontrol ${esc(L.name)} <small>lot ${esc(L.lot||'–')}</small></h3><div class="fig" data-l="${esc(L.id)}"><svg></svg></div></div>`).join('')}</div>
+  <div class="legend"><span><span class="chip c-terima">Diterima</span></span><span><span class="chip c-waspada">Peringatan</span></span><span><span class="chip c-tolak">Ditolak</span></span><span>Sumbu datar: tanggal. Arahkan kursor ke titik untuk detail.</span></div>
+  <h2>Lembar QC harian</h2>${rows.length?'':'<p class="mute">Belum ada hasil QC pada bulan ini.</p>'}
+  <div class="scroll"><table class="tbl"><thead><tr><th>Tgl</th><th class="n">Run</th>${p.levels.map(L=>`<th class="n">${esc(L.name)}</th>`).join('')}<th>Status</th><th>Masalah</th><th>Koreksi / tindakan</th><th>Analis</th><th></th></tr></thead>
+  <tbody>${rows.map(e=>`<tr><td style="white-space:nowrap">${esc(dateLabel(e.r.date))}</td><td class="n">${e.r.run}</td>${p.levels.map(L=>{const x=e.pts.find(q=>q.lid===L.id);return `<td class="n">${x?`${esc(f(x.v,d))}<br><span class="z ${zcls(x.z)}">${esc(fz(x.z))}</span>`:'–'}</td>`}).join('')}
+  <td>${chip(e.status)}</td><td><small>${e.hit.length?esc(e.hit.join(', '))+' · '+esc(errTypes(e.hit)):'–'}</small></td><td><input class="act" data-live data-rid="${esc(e.r.id)}" value="${esc(e.r.action||'')}" placeholder="${e.status==='terima'?'':'Tulis tindakan koreksi'}"></td><td><small>${esc(e.r.analyst||'')}</small></td><td><button class="icon" title="Hapus run ini" data-del="${esc(e.r.id)}">×</button></td></tr>`).join('')}</tbody>
+  <tfoot>${[['Kumulasi n',c=>String(c.n||0)],['X (rata-rata)',c=>f(c.m,d+1)],['SD',c=>f(c.sd,d+1)],['CV (%)',c=>f(c.cv,2)],['Bias thd target (%)',c=>f(c.bias,2)]].concat(p.tea?[['Sigma (TEa '+f(p.tea,1)+'%)',c=>f(c.sig,2)]]:[]).map(([lab,fn])=>`<tr><td colspan="2"><b>${esc(lab)}</b></td>${cs.map(c=>`<td class="n">${esc(fn(c))}</td>`).join('')}<td colspan="5"></td></tr>`).join('')}</tfoot></table></div>
+  <p class="mute" style="font-size:14px;margin-top:8px">Kumulasi dihitung dari run yang tidak ditolak pada bulan ini.</p>`;
+  $('#g-p').onchange=e=>{ui.pid=e.target.value;keepUI();vGrafik()};
+  $('#g-m').onchange=e=>{if(e.target.value){ui.month=e.target.value;keepUI();vGrafik()}};
+  $('#g-dl').onclick=()=>downloadReport(p,ui.month);
+  $('#g-pr')&&($('#g-pr').onclick=()=>printReport(p,ui.month));
+  bindRowEdits();
+  const figs=$$('.fig',V);ro=new ResizeObserver(()=>figs.forEach(fg=>{const L=p.levels.find(l=>l.id===fg.dataset.l);const W=fg.clientWidth,H=fg.clientHeight;if(L&&W)fg.innerHTML=ljSVG(p,L,ljItems(p,L,rows),ui.month,W,H)}));figs.forEach(fg=>ro.observe(fg));
+}
+function bindRowEdits(){
+  $$('[data-rid]',V).forEach(el=>el.addEventListener('change',()=>{const r=state.results.find(x=>x.id===el.dataset.rid);if(r){r.action=el.value.trim();save('Catatan tersimpan')}}));
+  $$('[data-del]',V).forEach(b=>b.onclick=async()=>{const r=state.results.find(x=>x.id===b.dataset.del);if(!r)return;if(await ask('Hapus run ini?',`Hasil QC ${dateLabel(r.date)} run ${r.run} akan dihapus. Evaluasi Westgard run berikutnya akan dihitung ulang.`,'Hapus',true)){state.results=state.results.filter(x=>x!==r);save('Run dihapus');route()}});
+}
+
+function pmiRows(month,pid,warn){const out=[];for(const p of state.params){if(pid&&p.id!==pid)continue;for(const e of monthRows(p,month)){if(e.status==='tolak'||(warn&&e.status==='waspada'))out.push({p,e})}}return out.sort((a,b)=>byRun(a.e.r,b.e.r))}
+const hasilTxt=(p,e)=>p.levels.map(L=>{const x=e.pts.find(q=>q.lid===L.id);return x?`${L.name} ${f(x.v,dp(p))} (${fz(x.z)})`:null}).filter(Boolean).join('; ');
+function vEvaluasi(){
+  if(!state.params.length)return emptyState();
+  const pid=ui.epid&&state.params.some(p=>p.id===ui.epid)?ui.epid:'';
+  const rows=pmiRows(ui.month,pid,ui.warn);
+  V.innerHTML=`<h1>Evaluasi pemantapan mutu internal</h1><p class="lead">Daftar run yang melanggar aturan Westgard, lengkap dengan jenis kesalahan dan ketentuan penolakan. Isi langkah pemecahan masalah yang dilakukan; saran otomatis tersedia.</p>
+  <div class="ctl"><label>Bulan<input type="month" id="e-m" value="${esc(ui.month)}"></label><label>Parameter<select id="e-p">${pOpts(pid,true)}</select></label>
+  <label style="flex-direction:row;align-items:center;gap:8px;min-height:44px;color:var(--ink)"><input type="checkbox" id="e-w" ${ui.warn?'checked':''} style="min-height:auto;width:18px;height:18px"> Tampilkan peringatan 1-2s</label></div>
+  ${rows.length?'':'<div class="card"><b>Tidak ada pelanggaran.</b> <span class="mute">Semua run pada bulan ini diterima.</span></div>'}
+  ${rows.length?`<div class="scroll"><table class="tbl"><thead><tr><th class="n">No</th><th>Tanggal</th><th>Pemeriksaan</th><th>Hasil evaluasi</th><th>Jenis kesalahan</th><th>Ketentuan penolakan / peringatan</th><th style="min-width:260px">Langkah pemecahan masalah</th></tr></thead><tbody>
+  ${rows.map(({p,e},i)=>`<tr><td class="n">${i+1}</td><td style="white-space:nowrap">${esc(dateLabel(e.r.date))}<br><small>run ${e.r.run}</small></td><td><b>${esc(p.name)}</b></td><td>${esc(hasilTxt(p,e))}<br>${chip(e.status)}</td><td>${esc(errTypes(e.hit))}</td><td>${e.hit.map(h=>`<b>${esc(h)}</b>: ${esc(RBY[h].desc)}`).join('<br>')}</td>
+  <td><textarea data-live data-rid="${esc(e.r.id)}" placeholder="${esc(suggest(e.hit))}">${esc(e.r.action||'')}</textarea><button class="btn ghost sm" data-sug="${esc(e.r.id)}" style="margin-top:6px">Isi dengan saran</button></td></tr>`).join('')}</tbody></table></div>`:''}`;
+  $('#e-m').onchange=e=>{if(e.target.value){ui.month=e.target.value;keepUI();vEvaluasi()}};
+  $('#e-p').onchange=e=>{ui.epid=e.target.value;keepUI();vEvaluasi()};
+  $('#e-w').onchange=e=>{ui.warn=e.target.checked;keepUI();vEvaluasi()};
+  $$('[data-sug]',V).forEach(b=>b.onclick=()=>{const ta=$(`textarea[data-rid="${CSS.escape(b.dataset.sug)}"]`);ta.value=ta.placeholder;ta.dispatchEvent(new Event('change'))});
+  bindRowEdits();
+}
+
+function vParameter(){
+  V.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Parameter &amp; nilai target</h1><button class="btn" id="p-add">Tambah parameter</button></div>
+  <p class="lead" style="margin-top:8px">Atur nilai target tiap level kontrol: rata-rata dan SD, atau rentang dari insert kontrol. Perubahan target hanya berlaku untuk hasil baru; hasil lama tetap dievaluasi dengan target saat diinput.</p>
+  ${state.params.length?'':`<div class="card">Belum ada parameter.${isAdmin()?' <button class="btn ghost sm" id="p-demo">Muat data contoh</button>':''}</div>`}
+  <div class="grid" style="margin-top:14px">${state.params.map(p=>{const d=dp(p);const on=[...rulesOn(p)];return `<div class="card"><div class="row" style="justify-content:space-between;align-items:start"><div><h3 style="margin:0">${esc(p.name)}</h3><small>${esc([p.subunit,p.unit,p.method,p.instrument].filter(Boolean).join(' · '))}</small></div><div class="row"><button class="btn ghost sm" data-ed="${esc(p.id)}">Ubah</button><button class="icon" data-rm="${esc(p.id)}" title="Hapus parameter">×</button></div></div>
+  <table class="tbl" style="margin-top:8px"><tbody>${p.levels.map(L=>`<tr><td>${esc(L.name)}<br><small>lot ${esc(L.lot||'–')}</small></td><td class="n">${esc(f(L.mean,d))} ± ${esc(f(L.sd,d+1))}<br><small>${esc(f(L.mean-2*L.sd,d))} – ${esc(f(L.mean+2*L.sd,d))}</small></td></tr>`).join('')}</tbody></table>
+  <p class="rules" style="margin:8px 0 0">Aturan: ${esc(on.join(', '))}${p.tea?' · TEa '+esc(f(p.tea,1))+'%':''}</p></div>`}).join('')}</div>`;
+  $('#p-add').onclick=()=>paramForm();$('#p-demo')&&($('#p-demo').onclick=loadDemo);
+  $$('[data-ed]',V).forEach(b=>b.onclick=()=>paramForm(state.params.find(p=>p.id===b.dataset.ed)));
+  $$('[data-rm]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.rm);const n=state.results.filter(r=>r.pid===p.id).length;if(await ask(`Hapus ${p.name}?`,`Parameter dan ${n} hasil QC-nya akan dihapus permanen. Unduh cadangan dulu bila ragu.`,'Hapus',true)){state.params=state.params.filter(x=>x!==p);state.results=state.results.filter(r=>r.pid!==p.id);save('Parameter dihapus');vParameter()}});
+}
+function calcLevel(L){const a=num(L.a),b=num(L.b);if(a==null||b==null)return{mean:null,sd:null};if(L.mode==='sd')return{mean:a,sd:b};const k=L.mode==='r3'?6:4;return{mean:(a+b)/2,sd:Math.abs(b-a)/k}}
+function paramForm(orig){
+  const P=orig?JSON.parse(JSON.stringify(orig)):{id:uid(),created:Date.now(),name:'',unit:'',method:'',instrument:'',subunit:'',dec:2,tea:null,rules:{},levels:[{id:uid(),name:'Normal',lot:'',exp:'',mode:'sd',a:'',b:''},{id:uid(),name:'Patologis',lot:'',exp:'',mode:'sd',a:'',b:''}]};
+  P.levels.forEach(L=>{if(!L.mode){L.mode='sd';L.a=L.mean;L.b=L.sd}});
+  const lab={sd:['Rata-rata (X)','SD'],r2:['Batas bawah','Batas atas'],r3:['Batas bawah','Batas atas']};
+  const lvlHTML=()=>P.levels.map((L,i)=>{const c=calcLevel(L);return `<div class="lvl" data-i="${i}"><label>Level kontrol<input data-k="name" value="${esc(L.name)}" list="lvnames"></label><label>No. lot<input data-k="lot" value="${esc(L.lot||'')}"></label><label>Kedaluwarsa<input type="date" data-k="exp" value="${esc(L.exp||'')}"></label>
+  <label>Cara input<select data-k="mode"><option value="sd" ${L.mode==='sd'?'selected':''}>Rata-rata &amp; SD</option><option value="r2" ${L.mode==='r2'?'selected':''}>Rentang = X ± 2SD</option><option value="r3" ${L.mode==='r3'?'selected':''}>Rentang = X ± 3SD</option></select></label>
+  <label>${lab[L.mode][0]}<input data-k="a" inputmode="decimal" value="${esc(L.a==null?'':String(L.a).replace('.',','))}"></label><label>${lab[L.mode][1]}<input data-k="b" inputmode="decimal" value="${esc(L.b==null?'':String(L.b).replace('.',','))}"></label>
+  <div class="calc"><span data-calc>${c.sd>0?`X = ${esc(f(c.mean,3))}, SD = ${esc(f(c.sd,3))} · batas 2SD ${esc(f(c.mean-2*c.sd,2))} – ${esc(f(c.mean+2*c.sd,2))}`:'Isi nilai target'}</span><span class="row">${orig?`<button type="button" class="btn ghost sm" data-from="${i}">Hitung dari data lot ini</button>`:''}${P.levels.length>1?`<button type="button" class="btn ghost sm" data-rml="${i}">Hapus level</button>`:''}</span></div></div>`}).join('');
+  modal(`<h3>${orig?'Ubah':'Tambah'} parameter</h3><form id="pf"><div class="fgrid"><label>Nama pemeriksaan<input name="name" required value="${esc(P.name)}" list="pnames" autofocus></label><label>Satuan<input name="unit" value="${esc(P.unit)}"></label><label>Metode<input name="method" value="${esc(P.method)}"></label><label>Instrumen / alat<input name="instrument" value="${esc(P.instrument)}"></label><label>Sub unit<input name="subunit" value="${esc(P.subunit)}" list="subs"></label><label>Jumlah desimal<select name="dec">${[0,1,2,3].map(n=>`<option ${dp(P)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>TEa (%) <small>opsional, untuk Sigma</small><input name="tea" inputmode="decimal" value="${P.tea==null?'':esc(String(P.tea).replace('.',','))}"></label></div>
+  <datalist id="pnames">${Object.keys(PRESET).map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="subs">${SUBUNIT.map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="lvnames"><option value="Normal"><option value="Patologis"><option value="Level 1"><option value="Level 2"><option value="Level 3"><option value="Rendah"><option value="Tinggi"></datalist>
+  <h2 style="font-size:18px">Level kontrol</h2><div id="lvls">${lvlHTML()}</div><button type="button" class="btn ghost sm" id="addlv">+ Tambah level</button>
+  ${orig?'<label style="flex-direction:row;gap:8px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="retro" style="min-height:auto;width:18px;height:18px"> Terapkan target baru juga ke hasil yang sudah tercatat (lot sama)</label>':''}
+  <h2 style="font-size:18px">Aturan Westgard</h2><div class="rgrid">${RULES.map(R=>`<label><input type="checkbox" data-rule="${esc(R.id)}" ${(P.rules?.[R.id]??R.def)?'checked':''}><span><b>${esc(R.id)}</b> ${R.kind==='warn'?'(peringatan)':'(tolak)'}<br><small>${esc(R.desc)}</small></span></label>`).join('')}</div>
+  <div class="row end" style="margin-top:18px"><button type="button" class="btn ghost" id="pf-x">Batal</button><button class="btn">Simpan parameter</button></div></form>`,d=>{
+    const lv=$('#lvls',d);
+    const rd=()=>{lv.innerHTML=lvlHTML()};
+    d.querySelector('[name=name]').addEventListener('change',e=>{const u=d.querySelector('[name=unit]');if(!u.value&&PRESET[e.target.value]!=null)u.value=PRESET[e.target.value]});
+    lv.addEventListener('input',e=>{const box=e.target.closest('.lvl');if(!box)return;const L=P.levels[+box.dataset.i];L[e.target.dataset.k]=e.target.value;if(e.target.dataset.k==='mode'){rd();return}const c=calcLevel(L);box.querySelector('[data-calc]').textContent=c.sd>0?`X = ${f(c.mean,3)}, SD = ${f(c.sd,3)} · batas 2SD ${f(c.mean-2*c.sd,2)} – ${f(c.mean+2*c.sd,2)}`:'Isi nilai target'});
+    lv.addEventListener('change',e=>{if(e.target.dataset.k==='mode'){P.levels[+e.target.closest('.lvl').dataset.i].mode=e.target.value;rd()}});
+    lv.addEventListener('click',e=>{const r=e.target.closest('[data-rml]');if(r){P.levels.splice(+r.dataset.rml,1);rd();return}
+      const fr=e.target.closest('[data-from]');if(fr){const L=P.levels[+fr.dataset.from];const ev=evalParam(orig);const a=[...ev.values()].filter(x=>x.status!=='tolak').map(x=>{const q=x.pts.find(y=>y.lid===L.id);return q&&q.lot===L.lot?q.v:null}).filter(v=>v!=null);
+        if(a.length<2){toast('Data lot ini belum cukup');return}const s=stats(a);L.mode='sd';L.a=+s.m.toFixed(4);L.b=+s.sd.toFixed(4);rd();toast(`Dihitung dari ${a.length} data${a.length<20?' (disarankan minimal 20 data)':''}`)}});
+    $('#addlv',d).onclick=()=>{P.levels.push({id:uid(),name:'Level '+(P.levels.length+1),lot:'',exp:'',mode:'sd',a:'',b:''});rd()};
+    $('#pf-x',d).onclick=closeModal;
+    $('#pf',d).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);
+      for(const k of ['name','unit','method','instrument','subunit'])P[k]=String(fd.get(k)||'').trim();P.dec=+fd.get('dec');P.tea=num(fd.get('tea'));
+      if(!P.name){toast('Nama pemeriksaan wajib diisi');return}
+      for(const L of P.levels){const c=calcLevel(L);if(!L.name.trim()){toast('Nama level wajib diisi');return}if(!(c.sd>0)){toast(`Nilai target level "${L.name}" belum valid (SD harus > 0)`);return}L.name=L.name.trim();L.mean=c.mean;L.sd=c.sd;L.a=num(L.a);L.b=num(L.b)}
+      P.rules=Object.fromEntries($$('[data-rule]',d).map(c=>[c.dataset.rule,c.checked]));
+      if(orig&&$('#retro',d)?.checked){for(const r of state.results)if(r.pid===P.id&&r.t)for(const L of P.levels)if(r.t[L.id]&&r.t[L.id].lot===L.lot)r.t[L.id]={m:L.mean,s:L.sd,lot:L.lot}}
+      const i=state.params.findIndex(x=>x.id===P.id);if(i>=0)state.params[i]=P;else state.params.push(P);
+      closeModal();save('Parameter tersimpan');route()};
+  });
+}
+
+function vData(){
+  const L=state.lab;
+  V.innerHTML=`<h1>Data &amp; laporan</h1>
+  <div class="grid" style="margin-top:16px">
+  <div class="card"><h3>Identitas laboratorium</h3><form id="labf" class="fgrid" style="grid-template-columns:1fr"><label>Rumah sakit<input name="rs" value="${esc(L.rs)}"></label><label>Instalasi<input name="inst" value="${esc(L.inst)}"></label><label>Kota (untuk tanda tangan)<input name="kota" value="${esc(L.kota)}"></label><label>Nama DPJP / verifikator<input name="dpjp" value="${esc(L.dpjp)}" placeholder="dr. …, Sp.PK"></label><div><button class="btn">Simpan identitas</button></div></form></div>
+  <div class="card"><h3>Ekspor Excel</h3><p class="mute">Satu sheet per parameter (format lembar PMI harian) ditambah sheet Evaluasi PMI.</p><div class="ctl"><label>Bulan<input type="month" id="x-m" value="${esc(ui.month)}"></label></div><button class="btn" id="x-go">Unduh Excel (.xlsx)</button>
+  <h3 style="margin-top:22px">Laporan bulanan</h3><p class="mute">Grafik L-J, lembar harian, kumulasi, evaluasi PMI, dan kolom verifikasi DPJP.</p><div class="ctl"><label>Parameter<select id="r-p">${pOpts(curParam()?.id)}</select></label></div><div class="row"><button class="btn ghost" id="r-dl">Unduh laporan (.html)</button>${framed?'':'<button class="btn" id="r-pr">Cetak</button>'}</div></div>
+  <div class="card"><h3>Cadangan data</h3><p class="mute">Data tersimpan di server (Supabase) dan tersinkron ke semua HP pengguna terdaftar. Cadangan .json tetap disarankan tiap akhir bulan.</p>
+  <div class="row"><button class="btn" id="b-dl">Unduh cadangan (.json)</button>${isAdmin()?'<label class="btn ghost" style="display:inline-flex;flex-direction:row;align-items:center;color:var(--pri)">Pulihkan dari file<input type="file" id="b-up" accept=".json,application/json" hidden></label>':''}</div>
+  ${isAdmin()?'<h3 style="margin-top:22px">Lainnya (admin)</h3><div class="row"><button class="btn ghost" id="d-demo">Muat data contoh</button><button class="btn danger" id="d-clr">Hapus semua data</button></div>':''}
+  <p class="mute" style="margin-top:10px;font-size:14px">${state.params.length} parameter · ${state.results.length} run tercatat</p></div>
+  <div class="card" id="mem"><h3>Pengguna</h3><p class="mute">Memuat…</p></div></div>`;
+  membersCard();
+  $('#labf').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);for(const k of ['rs','inst','kota','dpjp'])state.lab[k]=String(fd.get(k)||'').trim();save('Identitas tersimpan');setLabName()};
+  $('#x-go').onclick=()=>exportXLSX($('#x-m').value||ui.month);
+  const rp=()=>state.params.find(p=>p.id===$('#r-p').value);
+  $('#r-dl').onclick=()=>{const p=rp();if(p)downloadReport(p,$('#x-m').value||ui.month);else toast('Belum ada parameter')};
+  $('#r-pr')&&($('#r-pr').onclick=()=>{const p=rp();if(p)printReport(p,$('#x-m').value||ui.month)});
+  $('#b-dl').onclick=()=>download(`cadangan-qc-${today()}.json`,JSON.stringify(state,null,1),'application/json');
+  $('#b-up')&&($('#b-up').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const s=JSON.parse(await file.text());if(!Array.isArray(s.params)||!Array.isArray(s.results))throw 0;
+    if(await ask('Pulihkan cadangan?',`File berisi ${s.params.length} parameter dan ${s.results.length} run. Data saat ini akan diganti.`,'Pulihkan',true)){state={...s,lab:{...DEF_LAB,...(s.lab||{})}};sortParams();save('Cadangan dipulihkan');setLabName();route()}}catch(_){toast('File cadangan tidak valid')}e.target.value=''});
+  $('#d-demo')&&($('#d-demo').onclick=loadDemo);
+  $('#d-clr')&&($('#d-clr').onclick=async()=>{if(await ask('Hapus semua data?','Semua parameter dan hasil QC akan dihapus permanen. Unduh cadangan dulu bila ragu.','Hapus semua',true)){state.params=[];state.results=[];save('Semua data dihapus');route()}});
+}
+
+async function membersCard(){
+  const el=$('#mem');if(!el)return;
+  const{data,error}=await sb.from('qc_members').select('email,role,name,created_at').order('created_at');
+  if(!$('#mem'))return;
+  if(error){el.innerHTML=`<h3>Pengguna</h3><p class="mute">Gagal memuat: ${esc(error.message)}</p>`;return}
+  const adm=isAdmin(),nAdm=data.filter(m=>m.role==='admin').length;
+  el.innerHTML=`<h3>Pengguna</h3><p class="mute">Hanya email yang terdaftar di sini yang bisa melihat dan mengisi data. Pengguna baru membuat akun sendiri di halaman masuk dengan email yang sama.</p>
+  <table class="tbl"><tbody>${data.map(m=>`<tr><td><b>${esc(m.name||m.email)}</b><br><small>${esc(m.email)}</small></td><td>${adm&&m.email!==me.email?`<select data-role="${esc(m.email)}" style="min-height:36px;padding:4px 8px"><option value="analis" ${m.role==='analis'?'selected':''}>Analis</option><option value="admin" ${m.role==='admin'?'selected':''}>Admin</option></select>`:esc(m.role==='admin'?'Admin':'Analis')}</td><td>${adm&&m.email!==me.email?`<button class="icon" data-unmem="${esc(m.email)}" title="Hapus akses">×</button>`:''}</td></tr>`).join('')}</tbody></table>
+  ${adm?`<form id="mf" class="fgrid" style="margin-top:12px;grid-template-columns:1fr"><label>Email pengguna baru<input name="email" type="email" required placeholder="nama@contoh.com"></label><label>Nama<input name="name" placeholder="Nama analis / dokter"></label><label>Peran<select name="role"><option value="analis">Analis (input &amp; lihat data)</option><option value="admin">Admin (juga kelola pengguna)</option></select></label><div><button class="btn">Tambah pengguna</button></div></form>`:''}`;
+  if(!adm)return;
+  $('#mf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const row={email:String(fd.get('email')).trim().toLowerCase(),name:String(fd.get('name')||'').trim()||null,role:fd.get('role')};
+    const{error}=await sb.from('qc_members').upsert(row);if(error)toast('Gagal: '+error.message);else{toast('Pengguna ditambahkan. Minta ia membuat akun dengan email tersebut.');membersCard()}};
+  $$('[data-role]',el).forEach(s=>s.onchange=async()=>{const{error}=await sb.from('qc_members').update({role:s.value}).eq('email',s.dataset.role);toast(error?'Gagal: '+error.message:'Peran diubah')});
+  $$('[data-unmem]',el).forEach(b=>b.onclick=async()=>{if(!await ask('Hapus akses?',`${b.dataset.unmem} tidak akan bisa lagi membuka data QC.`,'Hapus akses',true))return;const{error}=await sb.from('qc_members').delete().eq('email',b.dataset.unmem);toast(error?'Gagal: '+error.message:'Akses dihapus');membersCard()});
+}
+
+/* ---------- export ---------- */
+async function download(name,data,mime){
+  if(dlCap){try{const r=await dlCap.save({filename:name,data});if(r.status==='saved')toast('File disimpan')}catch(e){if(e?.code!=='declined')toast('Tidak bisa mengunduh: '+(e?.message||e?.code||''))}return}
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error('net'));document.head.appendChild(s)})}
+async function exportXLSX(month){
+  if(!state.params.length){toast('Belum ada parameter');return}
+  let X;try{toast('Menyiapkan file Excel…');X=await loadXLSX()}catch(_){toast('Pustaka Excel tidak bisa dimuat. Periksa koneksi lalu coba lagi.');return}
+  const wb=X.utils.book_new(),used=new Set(),r2=n=>n==null||!isFinite(n)?'':+n.toFixed(4);
+  for(const p of state.params){const rows=monthRows(p,month),cs=cumul(p,rows);
+    const aoa=[[state.lab.rs],[state.lab.inst],[],['PEMANTAPAN MUTU INTERNAL'],['Pemeriksaan',p.name,'','Bulan',monthLabel(month)],['Metode',p.method||'','','Instrumen',p.instrument||''],['Satuan',p.unit||'','','Analis',[...new Set(rows.map(e=>e.r.analyst).filter(Boolean))].join(', ')],[],
+      ['Kontrol','No. lot','Nilai rata-rata','SD','Batas bawah (X-2SD)','Batas atas (X+2SD)'],...p.levels.map(L=>[L.name,L.lot||'',r2(L.mean),r2(L.sd),r2(L.mean-2*L.sd),r2(L.mean+2*L.sd)]),[],
+      ['Tgl','Run',...p.levels.map(L=>L.name),...p.levels.map(L=>'z '+L.name),'Status','Aturan Westgard','Jenis kesalahan','Koreksi','Analis'],
+      ...rows.map(e=>[+e.r.date.slice(8),e.r.run,...p.levels.map(L=>r2(e.pts.find(x=>x.lid===L.id)?.v)),...p.levels.map(L=>{const z=e.pts.find(x=>x.lid===L.id)?.z;return z==null?'':+z.toFixed(2)}),STAT[e.status],e.hit.join(', '),errTypes(e.hit),e.r.action||'',e.r.analyst||'']),[],
+      ['Kumulasi','',...p.levels.map(L=>L.name)],['n','',...cs.map(c=>c.n||0)],['X','',...cs.map(c=>r2(c.m))],['SD','',...cs.map(c=>r2(c.sd))],['CV (%)','',...cs.map(c=>r2(c.cv))],[],['Verifikasi DPJP'],[],[],[state.lab.dpjp||'(..............................)']];
+    const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:14},{wch:10},...p.levels.map(()=>({wch:12})),...p.levels.map(()=>({wch:9})),{wch:12},{wch:16},{wch:22},{wch:40},{wch:16}];
+    let nm=p.name.replace(/[\[\]:*?\/\\]/g,' ').slice(0,28)||'Parameter',k=nm,i=2;while(used.has(k.toLowerCase()))k=nm.slice(0,26)+' '+i++;used.add(k.toLowerCase());X.utils.book_append_sheet(wb,ws,k)}
+  const pr=pmiRows(month,'',true);
+  const ev=[['EVALUASI PEMANTAPAN MUTU INTERNAL (PMI)'],[state.lab.inst+' '+state.lab.rs],['Bulan',monthLabel(month)],[],['No','Tanggal','Run','Pemeriksaan','Sub unit','Alat','Hasil evaluasi','Status','Jenis kesalahan','Ketentuan penolakan/peringatan','Langkah pemecahan masalah'],
+    ...pr.map(({p,e},i)=>[i+1,dateLabel(e.r.date),e.r.run,p.name,p.subunit||'',p.instrument||'',hasilTxt(p,e),STAT[e.status],errTypes(e.hit),e.hit.map(h=>h+': '+RBY[h].desc).join('; '),e.r.action||''])];
+  const ws=X.utils.aoa_to_sheet(ev);ws['!cols']=[{wch:5},{wch:13},{wch:5},{wch:18},{wch:14},{wch:16},{wch:40},{wch:11},{wch:20},{wch:50},{wch:50}];X.utils.book_append_sheet(wb,ws,'Evaluasi PMI');
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+  download(`QC-${month}.xlsx`,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+const RCSS=`body{font:12px/1.4 Arial,sans-serif;color:#000;margin:18px}h1{font-size:15px;margin:0}h2{font-size:13px;margin:14px 0 6px}.hd{text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}.hd b{display:block;font-size:14px}
+table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #444;padding:3px 5px;font-size:11px;vertical-align:top}th{background:#eee}.n{text-align:right}.meta td{border:0;padding:1px 6px}.ch{page-break-inside:avoid;margin:6px 0}
+.lj-b3{fill:#fbe3e3}.lj-b2{fill:#fff6df}.lj-b1{fill:#f2f8f4}.lj-m{stroke:#000;stroke-width:1.2}.lj-1{stroke:#888;stroke-dasharray:2 3}.lj-2{stroke:#b07800;stroke-dasharray:6 4}.lj-3{stroke:#c0292b}.lj-t{fill:#444;font-size:10px}.lj-tb{fill:#000;font-size:10px;font-weight:bold}.lj-ln{fill:none;stroke:#0a6577;stroke-width:1.3}.lj-ax{stroke:#999}.pt-terima{fill:#1d7a3c}.pt-waspada{fill:#b07800}.pt-tolak{fill:#c0292b}.lj-pt{stroke:#fff;stroke-width:1}
+.sig{display:flex;justify-content:flex-end;margin-top:24px}.sig div{text-align:center;width:260px}@page{size:A4;margin:12mm}`;
+function reportBody(p,month){
+  const rows=monthRows(p,month),d=dp(p),cs=cumul(p,rows),pr=pmiRows(month,p.id,true),an=[...new Set(rows.map(e=>e.r.analyst).filter(Boolean))].join(', ');
+  const last=month===today().slice(0,7)?today():`${month}-${pad(dim(month))}`;
+  return `<div class="hd"><b>${esc(state.lab.rs)}</b>${esc(state.lab.inst)}</div><h1>PEMANTAPAN MUTU INTERNAL – ${esc(p.name.toUpperCase())}</h1>
+  <table class="meta"><tr><td>Bulan</td><td>: ${esc(monthLabel(month))}</td><td>Metode</td><td>: ${esc(p.method||'-')}</td></tr><tr><td>Analis</td><td>: ${esc(an||'-')}</td><td>Instrumen</td><td>: ${esc(p.instrument||'-')}</td></tr><tr><td>Sub unit</td><td>: ${esc(p.subunit||'-')}</td><td>Satuan</td><td>: ${esc(p.unit||'-')}</td></tr></table>
+  <table><tr><th>Kontrol</th><th>No. lot</th><th>Nilai rata-rata</th><th>SD</th><th>Batas peringatan (X±2SD)</th><th>Batas tolak (X±3SD)</th></tr>${p.levels.map(L=>`<tr><td>${esc(L.name)}</td><td>${esc(L.lot||'-')}</td><td class="n">${esc(f(L.mean,d))}</td><td class="n">${esc(f(L.sd,d+1))}</td><td class="n">${esc(f(L.mean-2*L.sd,d))} – ${esc(f(L.mean+2*L.sd,d))}</td><td class="n">${esc(f(L.mean-3*L.sd,d))} – ${esc(f(L.mean+3*L.sd,d))}</td></tr>`).join('')}</table>
+  <h2>Grafik Levey-Jennings</h2>${p.levels.map(L=>`<div class="ch"><b>Kontrol ${esc(L.name)}</b><br>${ljSVG(p,L,ljItems(p,L,rows),month,700,190)}</div>`).join('')}
+  <h2>Hasil kontrol harian</h2><table><tr><th>Tgl</th><th>Run</th>${p.levels.map(L=>`<th>${esc(L.name)}</th>`).join('')}<th>Status</th><th>Masalah</th><th>Koreksi</th></tr>
+  ${rows.map(e=>`<tr><td>${+e.r.date.slice(8)}</td><td class="n">${e.r.run}</td>${p.levels.map(L=>{const x=e.pts.find(q=>q.lid===L.id);return `<td class="n">${x?esc(f(x.v,d))+' <small>('+esc(fz(x.z))+')</small>':'-'}</td>`}).join('')}<td>${STAT[e.status]}</td><td>${esc(e.hit.join(', '))}</td><td>${esc(e.r.action||'')}</td></tr>`).join('')||'<tr><td colspan="9">Tidak ada data</td></tr>'}
+  ${[['Kumulasi n',c=>String(c.n||0)],['X',c=>f(c.m,d+1)],['SD',c=>f(c.sd,d+1)],['CV (%)',c=>f(c.cv,2)]].map(([l,fn])=>`<tr><th colspan="2">${l}</th>${cs.map(c=>`<td class="n"><b>${esc(fn(c))}</b></td>`).join('')}<td colspan="3"></td></tr>`).join('')}</table>
+  <h2>Evaluasi PMI</h2><table><tr><th>No</th><th>Tanggal</th><th>Hasil evaluasi</th><th>Jenis kesalahan</th><th>Ketentuan penolakan/peringatan</th><th>Langkah pemecahan masalah</th></tr>${pr.map(({e},i)=>`<tr><td>${i+1}</td><td>${esc(dateLabel(e.r.date))} (run ${e.r.run})</td><td>${esc(hasilTxt(p,e))} – ${STAT[e.status]}</td><td>${esc(errTypes(e.hit))}</td><td>${esc(e.hit.join(', '))}</td><td>${esc(e.r.action||'')}</td></tr>`).join('')||'<tr><td colspan="6">Tidak ada pelanggaran aturan Westgard.</td></tr>'}</table>
+  <div class="sig"><div>${esc(state.lab.kota)}, ${esc(dateLabel(last))}<br>Verifikasi DPJP<br><br><br><br><b>${esc(state.lab.dpjp||'(..............................)')}</b></div></div>`;
+}
+function downloadReport(p,month){download(`Laporan-QC-${p.name.replace(/[^\w-]+/g,'_')}-${month}.html`,`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan QC ${esc(p.name)} ${esc(monthLabel(month))}</title><style>${RCSS}</style></head><body>${reportBody(p,month)}<script>setTimeout(function(){window.print()},400)<\/script></body></html>`,'text/html')}
+function printReport(p,month){$('#print').innerHTML=`<style>${RCSS.replace(/body\{/,'#print{')}</style>${reportBody(p,month)}`;window.print()}
+
+/* ---------- demo data ---------- */
+function loadDemo(){
+  let seed=20261210;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
+  let ck=Date.now();const mk=(name,unit,method,instrument,subunit,dec,tea,lv)=>({id:uid(),created:ck++,name,unit,method,instrument,subunit,dec,tea,rules:{},levels:lv.map(([n,lot,m,s])=>({id:uid(),name:n,lot,exp:'2027-06-30',mode:'sd',a:m,b:s,mean:m,sd:s}))});
+  const ps=[mk('Glukosa (contoh)','mg/dL','GOD-PAP','Fotometer kimia klinik','Kimia Klinik',0,10,[['Normal','N-2411',98,3.2],['Patologis','P-2411',265,8.5]]),
+    mk('Kolesterol total (contoh)','mg/dL','CHOD-PAP','Fotometer kimia klinik','Kimia Klinik',0,9,[['Normal','N-2411',182,5.6],['Patologis','P-2411',290,9]]),
+    mk('Hemoglobin (contoh)','g/dL','SLS-Hb','Hematology analyzer','Hematologi',1,7,[['Rendah','HL-31',6.4,.15],['Normal','HN-31',12.6,.22],['Tinggi','HH-31',16.8,.3]])];
+  const t=new Date(),start=new Date(t.getFullYear(),t.getMonth()-1,1),res=[];const N=Math.round((t-start)/864e5);let i=0;
+  for(const dt=new Date(start);dt<=t;dt.setDate(dt.getDate()+1),i++){const k=N-i;const date=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+    ps.forEach((p,pi)=>{const vals={};p.levels.forEach((L,li)=>{let z=gauss()*.85;
+      if(pi===0&&k===8&&li===0)z=2.4;if(pi===0&&k===5&&li===1)z=3.5;if(pi===0&&k===2)z=li?2.5:2.3;if(pi===0&&k===20&&li===1)z=-2.2;
+      if(pi===1&&k>=7&&k<=9)z=1.35+Math.abs(gauss())*.3;if(pi===2&&k===3)z=li===0?2.7:li===2?-2.6:0.2;if(pi===2&&k===4&&li===1)z=1.9;
+      vals[L.id]=+(L.mean+z*L.sd).toFixed(p.dec)});
+      res.push({id:uid(),pid:p.id,date,run:1,values:vals,t:snap(p),analyst:i%2?'Analis pagi':'Analis sore',action:'',ts:Date.now()})})}
+  state.params.push(...ps);state.results.push(...res);
+  for(const p of ps){for(const e of evalParam(p).values())if(e.status==='tolak')e.r.action='Contoh: kontrol diulang dengan aliquot baru, reagen diperiksa, kalibrasi ulang. Hasil ulang masuk rentang.'}
+  ui.pid=ps[0].id;ui.month=today().slice(0,7);keepUI();save('Data contoh dimuat');route();
+}
+
+/* ---------- router ---------- */
+const VIEWS={beranda:vBeranda,input:vInput,grafik:vGrafik,evaluasi:vEvaluasi,parameter:vParameter,data:vData};
+function route(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'beranda';$$('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));ro&&ro.disconnect();ro=null;try{VIEWS[v]()}catch(e){V.innerHTML=`<p>Terjadi kesalahan saat menampilkan halaman: ${esc(e.message)}</p>`;console.error(e)}keepUI()}
+function setLabName(){$('#labname').textContent=[state.lab.inst,state.lab.rs].filter(Boolean).join(' · ')}
+addEventListener('hashchange',()=>{if(myRole)route()});
+addEventListener('online',()=>{if(myRole)sync()});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!myRole||syncing)return;if(diff().n){sync();return}try{await loadRemote();softRender()}catch(e){}});
+function renderWho(){const w=$('#who');if(!me){w.innerHTML='';return}w.innerHTML=`<span>${esc(me.email)}${myRole?' · '+(myRole==='admin'?'Admin':'Analis'):''}</span><button id="logout">Keluar</button>`;$('#logout').onclick=async()=>{if(diff().n&&!await ask('Keluar sekarang?','Ada perubahan yang belum terkirim ke server. Bila keluar sekarang perubahan itu hilang.','Tetap keluar',true))return;try{localStorage.removeItem(CACHE)}catch(e){}await sb.auth.signOut();location.hash='';location.reload()}}
+const base=()=>location.origin+location.pathname;
+const authErr=e=>{const m=(e&&e.message)||'';return /Invalid login/i.test(m)?'Email atau password salah.':/not confirmed/i.test(m)?'Email belum dikonfirmasi. Buka tautan konfirmasi di email Anda.':/already registered/i.test(m)?'Email ini sudah terdaftar. Silakan masuk.':/Password should/i.test(m)?'Password minimal 6 karakter.':/rate limit/i.test(m)?'Terlalu banyak percobaan. Tunggu beberapa menit.':m||'Gagal, periksa koneksi.'};
+function showLogin(msg){
+  $('#tabs').hidden=true;renderWho();banner('');
+  V.innerHTML=`<div class="auth card"><h1>Masuk</h1><p class="mute">${esc(state.lab.inst)} · ${esc(state.lab.rs)}</p>
+  <form id="lf"><label>Email<input name="email" type="email" required autocomplete="email" autofocus></label><label>Password<input name="pw" type="password" required minlength="6" autocomplete="current-password"></label>
+  <div class="row"><button class="btn" name="go" value="in">Masuk</button><button class="btn ghost" type="button" id="su">Daftar akun baru</button></div></form>
+  <button class="linkbtn" id="fp">Lupa password?</button><p id="lmsg" style="margin-top:10px">${esc(msg||'')}</p>
+  <p class="mute" style="font-size:14px">Akun baru hanya bisa membuka data setelah email-nya didaftarkan oleh admin laboratorium.</p></div>`;
+  const f=$('#lf'),m=$('#lmsg'),val=()=>({email:f.email.value.trim().toLowerCase(),password:f.pw.value});
+  f.onsubmit=async e=>{e.preventDefault();m.textContent='Memproses…';const{data,error}=await sb.auth.signInWithPassword(val());if(error){m.textContent=authErr(error);return}afterLogin(data.user)};
+  $('#su').onclick=async()=>{if(!f.reportValidity())return;m.textContent='Memproses…';const{data,error}=await sb.auth.signUp({...val(),options:{emailRedirectTo:base()}});if(error){m.textContent=authErr(error);return}
+    if(data.session)afterLogin(data.user);else m.textContent='Akun dibuat. Buka email konfirmasi dari Supabase, klik tautannya, lalu masuk di sini.'};
+  $('#fp').onclick=async()=>{const email=f.email.value.trim();if(!email){m.textContent='Isi email dulu.';return}const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:base()});m.textContent=error?authErr(error):'Tautan atur ulang password sudah dikirim ke email.'};
+}
+function showReset(){$('#tabs').hidden=true;V.innerHTML=`<div class="auth card"><h1>Password baru</h1><form id="rf"><label>Password baru<input name="pw" type="password" minlength="6" required autocomplete="new-password" autofocus></label><button class="btn">Simpan password</button></form><p id="rmsg"></p></div>`;
+  $('#rf').onsubmit=async e=>{e.preventDefault();const{data,error}=await sb.auth.updateUser({password:e.target.pw.value});if(error){$('#rmsg').textContent=authErr(error);return}toast('Password diganti');afterLogin(data.user)}}
+function showPending(){$('#tabs').hidden=true;renderWho();V.innerHTML=`<div class="auth card"><h1>Menunggu akses</h1><p>Akun <b>${esc(me.email)}</b> sudah dibuat tetapi belum didaftarkan sebagai pengguna QC.</p><p class="mute">Minta admin laboratorium menambahkan email ini di menu Data &amp; laporan → Pengguna, lalu tekan Cek lagi.</p><div class="row"><button class="btn" id="again">Cek lagi</button></div></div>`;$('#again').onclick=()=>afterLogin(me)}
+function showApp(){$('#tabs').hidden=false;renderWho()}
+let booted=false;
+async function afterLogin(user){
+  me=user;renderWho();let c=null;
+  try{c=JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){}
+  if(c&&c.u===me.email&&c.state){state=c.state;state.lab={...DEF_LAB,...(state.lab||{})};synced={p:new Map(c.synced?.p||[]),r:new Map(c.synced?.r||[]),lab:c.synced?.lab||''};}else c=null;
+  V.innerHTML='<p class="mute">Memuat data…</p>';
+  try{
+    const{data:role,error}=await sb.rpc('qc_claim_admin');if(error)throw error;myRole=role||null;
+    if(!myRole){showPending();return}
+    if(c&&diff().n)await sync();
+    await loadRemote();subscribe();showApp();route();setSave('Tersinkron · '+hhmm());
+    if(!booted){booted=true;try{const t=sessionStorage.getItem('qc-toast');if(t){sessionStorage.removeItem('qc-toast');toast(t)}}catch(e){}}
+  }catch(e){console.error(e);
+    if(c&&c.role){myRole=c.role;showApp();route();setSave('Offline');banner('Tidak tersambung ke server: menampilkan data yang tersimpan di HP ini. Perubahan dikirim otomatis saat online.','Coba lagi',()=>afterLogin(me))}
+    else V.innerHTML=`<div class="auth card"><h1>Tidak tersambung</h1><p>${esc(e.message||'Periksa koneksi internet.')}</p><button class="btn" id="rt">Coba lagi</button></div>`,$('#rt')&&($('#rt').onclick=()=>afterLogin(me));
+  }
+}
+async function boot(){
+  setLabName();
+  if(!window.supabase||SB_URL.startsWith('__')){V.innerHTML='<div class="auth card"><h1>Belum dikonfigurasi</h1><p>Alamat Supabase belum diisi atau pustaka tidak termuat. Periksa koneksi internet.</p></div>';$('#tabs').hidden=true;return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(showReset,0)});
+  const{data}=await sb.auth.getSession();
+  if(location.hash.includes('type=recovery'))return;
+  if(!data.session)return showLogin();
+  afterLogin(data.session.user);
+}
+boot();
+}
+</script>
+</body>
+</html>
