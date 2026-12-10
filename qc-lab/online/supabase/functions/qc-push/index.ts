@@ -1,8 +1,10 @@
-// myQC push server: mengirim notifikasi Web Push ke HP anggota laboratorium.
+// onlab push server: mengirim notifikasi Web Push ke HP anggota laboratorium.
 // type "key"      -> kunci publik VAPID (anggota yang login)
 // type "run"      -> kabar run ditolak/peringatan ke anggota lain di RS yang sama (body.org)
 // type "test"     -> notifikasi uji ke perangkat pemanggil sendiri
-// type "reminder" -> pengingat harian dari pg_cron (header x-cron-key)
+// type "pay"      -> kabar bukti pembayaran baru ke super admin (admin RS yang login)
+// type "paydone"  -> kabar pembayaran dikonfirmasi/ditolak ke admin RS (super admin)
+// type "reminder" -> pengingat harian dari pg_cron (header x-cron-key): QC belum diinput + langganan hampir habis
 import { createClient } from "npm:@supabase/supabase-js@2";
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 
@@ -64,6 +66,18 @@ async function memberSubs(org: string, exclude?: string) {
   return (data ?? []).filter((s) => ok.has(s.email) && s.email !== exclude);
 }
 
+async function emailSubs(emails: string[]) {
+  if (!emails.length) return [];
+  const { data } = await db.from("qc_push_subs").select("endpoint,email,sub").in("email", emails);
+  return data ?? [];
+}
+async function adminEmails(org: string) {
+  const { data } = await db.from("qc_members").select("email").eq("org_id", org).eq("role", "admin");
+  return (data ?? []).map((m) => m.email);
+}
+const rp = (n: number) => "Rp" + n.toLocaleString("id-ID");
+const tgl = (t: string | number) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Makassar" });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST saja" }, 405);
@@ -74,15 +88,24 @@ Deno.serve(async (req) => {
     const key = (await db.rpc("qc_cfg_get", { key: "cron" })).data;
     if (!key || req.headers.get("x-cron-key") !== key) return json({ error: "tidak diizinkan" }, 401);
     const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // WITA
-    const { data: orgs } = await db.from("qc_orgs").select("id,name");
+    const { data: orgs } = await db.from("qc_orgs").select("id,name,paid_until,plan");
     const out: Record<string, unknown> = {};
     for (const o of orgs ?? []) {
+      const left = Math.ceil((Date.parse(o.paid_until) - Date.now()) / 864e5);
+      if ([7, 3, 1, 0, -3].includes(left)) {
+        const what = o.plan === "paid" ? "Langganan" : "Masa uji coba gratis";
+        const body = left > 0 ? `${what} ${o.name} berakhir dalam ${left} hari (${tgl(o.paid_until)}). Perpanjang Rp199.000/bulan di menu Langganan.`
+          : left === 0 ? `${what} ${o.name} berakhir hari ini. Masa tenggang 3 hari, setelah itu input QC dikunci.`
+          : `Langganan ${o.name} sudah berakhir. Data hanya bisa dilihat sampai langganan diperpanjang.`;
+        await send(await emailSubs(await adminEmails(o.id)), { title: "onlab · Langganan", body, tag: "qc-sub-" + o.id, go: "langganan" });
+      }
+      if (left < -3) { out[o.id] = { sent: 0, reason: "langganan berakhir" }; continue; }
       const { data: ps } = await db.from("qc_params").select("id,data").eq("org_id", o.id);
       const { data: rs } = await db.from("qc_results").select("pid").eq("org_id", o.id).eq("date", today);
       const done = new Set((rs ?? []).map((r) => r.pid));
       const miss = (ps ?? []).filter((p) => !done.has(p.id)).map((p) => p.data?.name ?? "Parameter");
       if (!ps?.length || !miss.length) { out[o.id] = { sent: 0, reason: "semua sudah diinput" }; continue; }
-      const title = miss.length === ps.length ? "myQC · QC hari ini belum diinput" : `myQC · ${miss.length} parameter belum diinput`;
+      const title = miss.length === ps.length ? "onlab · QC hari ini belum diinput" : `onlab · ${miss.length} parameter belum diinput`;
       out[o.id] = await send(await memberSubs(o.id), { title, body: `${o.name}: ${miss.join(", ")}`, tag: "qc-rem-" + o.id, go: "input" });
     }
     return json(out);
@@ -95,13 +118,13 @@ Deno.serve(async (req) => {
   if (!email) return json({ error: "belum login" }, 401);
   const { data: ms } = await db.from("qc_members").select("org_id").eq("email", email);
   const myOrgs = new Set((ms ?? []).map((m) => m.org_id));
-  if (!myOrgs.size) return json({ error: "bukan anggota" }, 403);
+  if (!myOrgs.size && body.type !== "paydone") return json({ error: "bukan anggota" }, 403);
 
   if (body.type === "key") { await server(); return json({ key: publicKey }); }
 
   if (body.type === "test") {
     const { data } = await db.from("qc_push_subs").select("endpoint,email,sub").eq("email", email);
-    return json(await send(data ?? [], { title: "myQC", body: "Notifikasi HP berfungsi. Anda akan diberi tahu walau aplikasi ditutup.", tag: "qc-test", go: "beranda" }));
+    return json(await send(data ?? [], { title: "onlab", body: "Notifikasi HP berfungsi. Anda akan diberi tahu walau aplikasi ditutup.", tag: "qc-test", go: "beranda" }));
   }
 
   if (body.type === "run") {
@@ -121,6 +144,30 @@ Deno.serve(async (req) => {
       ok += r.ok; gone += r.gone;
     }
     return json({ ok, gone });
+  }
+  if (body.type === "pay") {
+    const org = String(body.org ?? "");
+    if (!myOrgs.has(org)) return json({ error: "bukan anggota rumah sakit ini" }, 403);
+    const { data: p } = await db.from("qc_payments").select("months,amount,method").eq("org_id", org).eq("status", "pending")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!p) return json({ sent: 0 });
+    const { data: o } = await db.from("qc_orgs").select("name").eq("id", org).maybeSingle();
+    const { data: sup } = await db.from("qc_superadmins").select("email");
+    return json(await send(await emailSubs((sup ?? []).map((s) => s.email)), {
+      title: "onlab · Pembayaran baru", body: `${o?.name ?? org}: ${p.months} bulan · ${rp(p.amount)} via ${String(p.method).toUpperCase()}. Periksa bukti di Data & laporan.`,
+      tag: "qc-pay-" + org, go: "data",
+    }));
+  }
+
+  if (body.type === "paydone") {
+    const { data: sup } = await db.from("qc_superadmins").select("email").eq("email", email).maybeSingle();
+    if (!sup) return json({ error: "hanya super admin" }, 403);
+    const org = String(body.org ?? "");
+    const { data: o } = await db.from("qc_orgs").select("name,paid_until").eq("id", org).maybeSingle();
+    if (!o) return json({ error: "RS tidak ditemukan" }, 404);
+    const msg = body.ok ? `Pembayaran dikonfirmasi. Langganan ${o.name} aktif sampai ${tgl(o.paid_until)}. Terima kasih.`
+      : `Pembayaran ${o.name} ditolak${body.why ? ": " + clip(body.why, 140) : ""}. Silakan kirim ulang bukti di menu Langganan.`;
+    return json(await send(await emailSubs(await adminEmails(org)), { title: "onlab · Langganan", body: msg, tag: "qc-sub-" + org, go: "langganan" }));
   }
   return json({ error: "type tidak dikenal" }, 400);
 });

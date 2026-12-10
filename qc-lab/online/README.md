@@ -1,4 +1,4 @@
-# myQC — versi online (Supabase)
+# onlab — versi online (Supabase)
 
 Sama dengan `qc-lab/index.html`, tetapi data disimpan di Supabase sehingga bisa dipakai banyak HP sekaligus.
 
@@ -22,3 +22,12 @@ https://qc.kabari.online (Hostinger) · database: proyek Supabase "QC Lab RSUD K
 - Satu akun boleh terdaftar di beberapa RS. Ikon gedung di kanan atas membuka daftar untuk berpindah RS.
 - Notifikasi push hanya dikirim ke anggota RS yang sama. Pengingat harian dihitung per RS.
 - Menambah super admin (SQL Editor): `insert into qc_superadmins(email) values ('nama@contoh.com');`
+
+## Langganan (freemium)
+
+- Rumah sakit baru mendapat **uji coba gratis 1 bulan**, lalu **Rp199.000/bulan** (sudah termasuk konsultasi dan perawatan sistem). Lihat `supabase/billing.sql`.
+- Admin RS membayar lewat menu **Langganan** (QRIS, OVO, GoPay, atau transfer bank), lalu mengunggah bukti pembayaran.
+- Super admin memeriksa bukti di Data & laporan → **Pembayaran masuk**, lalu menekan Konfirmasi (langganan bertambah sesuai jumlah bulan) atau Tolak (dengan alasan). Admin RS mendapat notifikasi.
+- Tujuan pembayaran (rekening, nomor OVO/GoPay, gambar QRIS, WhatsApp konsultasi) dan harga diatur super admin di Data & laporan → **Tujuan pembayaran**.
+- Setelah langganan habis ada masa tenggang 3 hari. Setelah itu RS menjadi **hanya-baca**: data tetap bisa dilihat dan diunduh, tetapi input dikunci. Ini ditegakkan oleh RLS di database, bukan hanya di tampilan.
+- Pengingat langganan otomatis dikirim ke admin RS 7, 3, dan 1 hari sebelum berakhir, pada hari berakhir, dan 3 hari setelahnya.
