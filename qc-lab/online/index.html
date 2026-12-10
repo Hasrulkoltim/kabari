@@ -231,33 +231,56 @@ const tgt=(r,L)=>r.t?.[L.id]||{m:L.mean,s:L.sd,lot:L.lot};
 const snap=p=>Object.fromEntries(p.levels.map(L=>[L.id,{m:L.mean,s:L.sd,lot:L.lot}]));
 const rulesOn=p=>new Set(RULES.filter(R=>p.rules?.[R.id]??R.def).map(R=>R.id));
 const byRun=(a,b)=>a.date<b.date?-1:a.date>b.date?1:a.run-b.run;
+function ptsOf(p,r){const pts=[];for(const L of p.levels){const v=num(r.values?.[L.id]);if(v==null)continue;const t=tgt(r,L);if(!(t.s>0))continue;pts.push({lid:L.id,v,z:(v-t.m)/t.s,lot:t.lot})}return pts}
+function runCheck(on,hist,across,pts){
+  const side=(a,l)=>!!a&&(a.every(z=>z>l)||a.every(z=>z<-l));
+  const W=(x,n)=>{const a=(hist[x.lid]||[]).filter(h=>h.lot===x.lot).map(h=>h.z).slice(-(n-1)).concat(x.z);return a.length===n?a:null};
+  const A=n=>{const a=across.concat(pts.map(x=>x.z)).slice(-n);return a.length===n?a:null};
+  const multi=pts.length>1,hit=[];
+  const chk=(id,fn)=>{if(on.has(id)&&fn())hit.push(id)};
+  chk('1-3s',()=>pts.some(x=>Math.abs(x.z)>3));
+  chk('2-2s',()=>pts.some(x=>side(W(x,2),2))||pts.filter(x=>x.z>2).length>1||pts.filter(x=>x.z<-2).length>1);
+  chk('R-4s',()=>pts.some(x=>x.z>2)&&pts.some(x=>x.z<-2));
+  chk('2of3-2s',()=>pts.some(x=>{if(Math.abs(x.z)<=2)return false;const s=Math.sign(x.z),a=W(x,3);return !!a&&a.filter(z=>z*s>2).length>=2}));
+  for(const k of [3,4])chk(k+'-1s',()=>pts.some(x=>side(W(x,k),1))||(multi&&side(A(k),1)));
+  for(const n of [6,8,9,10,12])chk(n+'x',()=>pts.some(x=>side(W(x,n),0))||(multi&&side(A(n),0)));
+  const rej=hit.length>0;
+  if(on.has('1-2s')&&pts.some(x=>Math.abs(x.z)>2))hit.push('1-2s');
+  hit.sort((a,b)=>RIDX[a]-RIDX[b]);
+  return{hit,status:!pts.length?'kosong':rej?'tolak':hit.length?'waspada':'terima'};
+}
+const pushHist=(hist,across,pts)=>{for(const x of pts)(hist[x.lid]??=[]).push(x);across.push(...pts.map(x=>x.z))};
 function evalParam(p,extra){
   let rs=state.results.filter(r=>r.pid===p.id);
   if(extra){rs=rs.filter(r=>r.id!==extra.id&&!(r.date===extra.date&&r.run===extra.run));rs.push(extra)}
   rs.sort(byRun);
   const on=rulesOn(p),hist={},across=[],out=new Map();
-  const side=(a,l)=>!!a&&(a.every(z=>z>l)||a.every(z=>z<-l));
-  for(const r of rs){
-    const pts=[];
-    for(const L of p.levels){const v=num(r.values?.[L.id]);if(v==null)continue;const t=tgt(r,L);if(!(t.s>0))continue;pts.push({lid:L.id,v,z:(v-t.m)/t.s,lot:t.lot})}
-    const W=(x,n)=>{const a=(hist[x.lid]||[]).filter(h=>h.lot===x.lot).map(h=>h.z).slice(-(n-1)).concat(x.z);return a.length===n?a:null};
-    const A=n=>{const a=across.concat(pts.map(x=>x.z)).slice(-n);return a.length===n?a:null};
-    const multi=pts.length>1,hit=[];
-    const chk=(id,fn)=>{if(on.has(id)&&fn())hit.push(id)};
-    chk('1-3s',()=>pts.some(x=>Math.abs(x.z)>3));
-    chk('2-2s',()=>pts.some(x=>side(W(x,2),2))||pts.filter(x=>x.z>2).length>1||pts.filter(x=>x.z<-2).length>1);
-    chk('R-4s',()=>pts.some(x=>x.z>2)&&pts.some(x=>x.z<-2));
-    chk('2of3-2s',()=>pts.some(x=>{if(Math.abs(x.z)<=2)return false;const s=Math.sign(x.z),a=W(x,3);return !!a&&a.filter(z=>z*s>2).length>=2}));
-    for(const k of [3,4])chk(k+'-1s',()=>pts.some(x=>side(W(x,k),1))||(multi&&side(A(k),1)));
-    for(const n of [6,8,9,10,12])chk(n+'x',()=>pts.some(x=>side(W(x,n),0))||(multi&&side(A(n),0)));
-    const rej=hit.length>0;
-    if(on.has('1-2s')&&pts.some(x=>Math.abs(x.z)>2))hit.push('1-2s');
-    hit.sort((a,b)=>RIDX[a]-RIDX[b]);
-    const status=!pts.length?'kosong':rej?'tolak':hit.length?'waspada':'terima';
-    out.set(r.id,{r,pts,hit,status});
-    if(status==='terima'||status==='waspada'){for(const x of pts)(hist[x.lid]??=[]).push(x);across.push(...pts.map(x=>x.z))}
-  }
+  for(const r of rs){const pts=ptsOf(p,r);const{hit,status}=runCheck(on,hist,across,pts);out.set(r.id,{r,pts,hit,status});if(status==='terima'||status==='waspada')pushHist(hist,across,pts)}
   return out;
+}
+/* riwayat run sebelum (date,run) untuk menghitung rentang nilai yang masih diterima */
+function ctxBefore(p,date,run){const rs=state.results.filter(r=>r.pid===p.id&&byRun(r,{date,run})<0).sort(byRun);const on=rulesOn(p),hist={},across=[];
+  for(const r of rs){const pts=ptsOf(p,r);const{status}=runCheck(on,hist,across,pts);if(status==='terima'||status==='waspada')pushHist(hist,across,pts)}return{on,hist,across}}
+function accLimits(L,t,ctx,others){
+  const st=(z,o)=>runCheck(ctx.on,ctx.hist,ctx.across,[...o,{lid:L.id,v:t.m+z*t.s,z,lot:t.lot}]);
+  let o=others;if(st(0,o).status==='tolak')o=[];if(st(0,o).status==='tolak')return null;
+  const edge=(ok,dir)=>{let lo=0,hi=null;for(let z=.05;z<=6;z+=.05){if(!ok(dir*z)){hi=z;break}lo=z}if(hi==null)return null;
+    for(let i=0;i<24;i++){const m=(lo+hi)/2;if(ok(dir*m))lo=m;else hi=m}return{z:dir*lo,why:st(dir*hi,o).hit}};
+  const w12=ctx.on.has('1-2s'),okW=z=>st(z,o).status!=='tolak',okT=z=>okW(z)&&!(w12&&Math.abs(z)>2);
+  return{t:[edge(okT,-1),edge(okT,1)],w:[edge(okW,-1),edge(okW,1)],withOthers:o.length>0};
+}
+function limHTML(p,t,lim){
+  if(!lim)return '<small class="mute">–</small>';const d=dp(p),q=10**d;
+  const lo=e=>e?Math.ceil((t.m+e.z*t.s)*q-1e-6)/q:null,hi=e=>e?Math.floor((t.m+e.z*t.s)*q+1e-6)/q:null;
+  const rng=(a,b)=>`${a==null?'≤':esc(f(a,d))} – ${b==null?'≥':esc(f(b,d))}`;
+  const tl=lo(lim.t[0]),th=hi(lim.t[1]),wl=lo(lim.w[0]),wh=hi(lim.w[1]);
+  let h=`<b style="color:var(--ok)">${rng(tl,th)}</b>`;
+  if(wl!==tl||wh!==th)h+=`<br><small>Peringatan: ${rng(wl,wh)}</small>`;
+  const why=[];
+  const nar=(e,lim0,side)=>{if(e&&Math.abs(e.z)<lim0-.02){const r=e.why.filter(x=>x!=='1-2s');if(r.length)why.push(`${side} dibatasi ${r.join(', ')}`)}};
+  nar(lim.t[0],2,'bawah');nar(lim.t[1],2,'atas');
+  if(why.length)h+=`<br><small style="color:var(--warn)">${esc(why.join('; '))}</small>`;
+  return h;
 }
 const errTypes=hit=>[...new Set(hit.filter(h=>!(h==='1-2s'&&hit.length>1)).map(h=>RBY[h].err))].join(', ');
 const suggest=hit=>{const rj=hit.filter(h=>h!=='1-2s');return (rj.length?rj:hit).map(h=>RBY[h].act).filter((v,i,a)=>a.indexOf(v)===i).join(' ')};
@@ -330,14 +353,15 @@ function vInput(){
   <div class="ctl"><label>Tanggal<input type="date" id="i-date" value="${esc(ui.date)}"></label>
   <label>Run ke-<select id="i-run">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==ui.run?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>Analis<input id="i-an" value="${esc(ui.analyst)}" placeholder="Nama analis" autocomplete="name"></label></div>
-  <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol / lot</th><th class="n">Target X ± SD</th><th class="n">Batas ±2SD</th><th class="n">Hasil</th><th class="n">z</th><th>Westgard</th></tr></thead><tbody id="i-body"></tbody></table></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol / lot</th><th class="n">Target X ± SD</th><th class="n">Nilai agar diterima</th><th class="n">Hasil</th><th class="n">z</th><th>Westgard</th></tr></thead><tbody id="i-body"></tbody></table></div>
+  <p class="mute" style="font-size:14px;margin:10px 0 0"><b style="color:var(--ok)">Angka hijau</b> = rentang hasil yang diterima tanpa peringatan. <b>Peringatan</b> = masih diterima (1-2s) bila tidak melanggar aturan lain; di luar rentang itu run ditolak. Rentang menyesuaikan riwayat run sebelumnya (2-2s, 4-1s, 10x, dll.) dan hasil level lain yang sudah diisi.</p>
   <div class="savebar"><span class="mute" id="i-sum"></span><button class="btn" id="i-save">Simpan hasil QC</button></div>`;
   const fill=()=>{
     const date=$('#i-date').value||today(),run=+$('#i-run').value;
     $('#i-body').innerHTML=state.params.map(p=>{const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);const d=dp(p);
       return p.levels.map((L,i)=>{const t=ex?tgt(ex,L):{m:L.mean,s:L.sd,lot:L.lot};const v=ex?.values?.[L.id];
         return `<tr class="${i===0?'grp':''}">${i===0?`<td rowspan="${p.levels.length}"><b>${esc(p.name)}</b><br><small>${esc(p.unit||'')}</small></td>`:''}
-        <td>${esc(L.name)}<br><small>${esc(t.lot||'–')}</small></td><td class="n">${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}</td><td class="n">${esc(f(t.m-2*t.s,d))} – ${esc(f(t.m+2*t.s,d))}</td>
+        <td>${esc(L.name)}<br><small>${esc(t.lot||'–')}</small></td><td class="n">${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}</td><td class="n" id="lim-${esc(p.id)}-${esc(L.id)}"></td>
         <td class="n"><input class="v" inputmode="decimal" data-p="${esc(p.id)}" data-l="${esc(L.id)}" value="${v==null?'':esc(String(v).replace('.',','))}" aria-label="Hasil ${esc(p.name)} ${esc(L.name)}"></td>
         <td class="n"><span class="z" id="z-${esc(p.id)}-${esc(L.id)}"></span></td>${i===0?`<td rowspan="${p.levels.length}" id="st-${esc(p.id)}"></td>`:''}</tr>`}).join('')}).join('');
     state.params.forEach(p=>preview(p,date,run));
@@ -345,6 +369,9 @@ function vInput(){
   const collect=(p,date,run)=>{const vals={};let any=false;for(const L of p.levels){const el=$(`input[data-p="${CSS.escape(p.id)}"][data-l="${CSS.escape(L.id)}"]`);const n=num(el?.value);if(n!=null){vals[L.id]=n;any=true}}const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);return{vals,any,ex}};
   const preview=(p,date,run)=>{const{vals,any,ex}=collect(p,date,run);const st=$('#st-'+CSS.escape(p.id));
     for(const L of p.levels){const z=$('#z-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(z){z.textContent='';z.className='z'}}
+    {const ctx=ctxBefore(p,date,run);for(const L of p.levels){const c=$('#lim-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(!c)continue;const t=ex?tgt(ex,L):{m:L.mean,s:L.sd,lot:L.lot};if(!(t.s>0)){c.innerHTML='';continue}
+      const others=p.levels.filter(K=>K.id!==L.id).map(K=>{const v=vals[K.id];if(v==null)return null;const tk=ex?tgt(ex,K):{m:K.mean,s:K.sd,lot:K.lot};return tk.s>0?{lid:K.id,v,z:(v-tk.m)/tk.s,lot:tk.lot}:null}).filter(Boolean);
+      c.innerHTML=limHTML(p,t,accLimits(L,t,ctx,others))}}
     if(!any){st.innerHTML=ex?'<small>Akan dihapus</small>':'';return}
     const tmp={id:ex?.id||'__tmp',pid:p.id,date,run,values:vals,t:{...snap(p),...(ex?.t||{})}};const e=evalParam(p,tmp).get(tmp.id);
     for(const x of e.pts){const z=$('#z-'+CSS.escape(p.id)+'-'+CSS.escape(x.lid));if(z){z.textContent=fz(x.z);z.className='z '+zcls(x.z)}}
