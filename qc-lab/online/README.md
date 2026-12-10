@@ -7,7 +7,7 @@ Sama dengan `qc-lab/index.html`, tetapi data disimpan di Supabase sehingga bisa 
 - Perubahan tersinkron langsung antar-HP (Realtime). Bila offline, data disimpan sementara di HP dan dikirim saat online.
 
 ## Alamat
-https://qc.kabari.online (Hostinger) · database: proyek Supabase "QC Lab RSUD Koltim" (Singapura).
+https://onlab.id (Hostinger; alamat lama https://qc.kabari.online tetap aktif) · database: proyek Supabase "QC Lab RSUD Koltim" (Singapura).
 
 ## Pemasangan
 1. Jalankan `supabase/schema.sql` di proyek Supabase.

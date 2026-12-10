@@ -32,7 +32,7 @@ async function server() {
   }
   const vapidKeys = await webpush.importVapidKeys(JSON.parse(raw), { extractable: false });
   publicKey = await webpush.exportApplicationServerKey(vapidKeys);
-  appServer = await webpush.ApplicationServer.new({ contactInformation: "https://qc.kabari.online", vapidKeys });
+  appServer = await webpush.ApplicationServer.new({ contactInformation: "https://onlab.id", vapidKeys });
   return appServer;
 }
 
