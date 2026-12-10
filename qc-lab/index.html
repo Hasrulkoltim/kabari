@@ -31,7 +31,7 @@ h2{font-size:21px;margin:28px 0 10px}h3{font-size:17px;margin:0 0 8px}
 p{margin:0 0 10px}small,.mute{color:var(--mute)}
 .top{background:var(--top);color:#fff;padding:14px max(4vw,16px) 0}
 .brand{display:flex;gap:12px;align-items:center;max-width:1240px;margin:0 auto}
-.brand b{display:block;font-size:19px;line-height:1.2}.brand span{font-size:13px;opacity:.85}
+.brand b{display:block;font-size:19px;line-height:1.2}.brand span{display:block;font-size:13px;line-height:1.35;opacity:.85;margin-top:2px}
 .brand svg,.brand img{flex:none}.brand img{border-radius:11px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .savestate{margin-left:auto;font-size:13px;opacity:.9;text-align:right}
 .tabs{display:flex;gap:2px;max-width:1240px;margin:12px auto 0;overflow-x:auto;scrollbar-width:none}
@@ -568,7 +568,7 @@ function loadDemo(){
 /* ---------- router ---------- */
 const VIEWS={beranda:vBeranda,input:vInput,grafik:vGrafik,evaluasi:vEvaluasi,parameter:vParameter,data:vData};
 function route(){const h=location.hash.slice(1);const v=VIEWS[h]?h:'beranda';$$('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));ro&&ro.disconnect();ro=null;try{VIEWS[v]()}catch(e){V.innerHTML=`<p>Terjadi kesalahan saat menampilkan halaman: ${esc(e.message)}</p>`;console.error(e)}keepUI()}
-function setLabName(){$('#labname').textContent=[state.lab.inst,state.lab.rs].filter(Boolean).join(' · ')}
+function setLabName(){$('#labname').innerHTML=[state.lab.inst,state.lab.rs].filter(Boolean).map(esc).join('<br>')}
 addEventListener('hashchange',route);
 setLabName();route();
 try{const t=sessionStorage.getItem('qc-toast');if(t){sessionStorage.removeItem('qc-toast');toast(t)}}catch(e){}
