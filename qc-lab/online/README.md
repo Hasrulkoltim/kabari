@@ -6,6 +6,9 @@ Sama dengan `qc-lab/index.html`, tetapi data disimpan di Supabase sehingga bisa 
 - Admin menambahkan email analis/dokter di menu **Data & laporan → Pengguna**; hanya email terdaftar yang bisa membaca/menulis data (Row Level Security).
 - Perubahan tersinkron langsung antar-HP (Realtime). Bila offline, data disimpan sementara di HP dan dikirim saat online.
 
+## Alamat
+https://qc.kabari.online (Hostinger) · database: proyek Supabase "QC Lab RSUD Koltim" (Singapura).
+
 ## Pemasangan
 1. Jalankan `supabase/schema.sql` di proyek Supabase.
 2. Isi `SB_URL` dan `SB_KEY` (publishable/anon key) di `index.html`.
