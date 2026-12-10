@@ -161,7 +161,7 @@ const RIDX=Object.fromEntries(RULES.map((r,i)=>[r.id,i])),RBY=Object.fromEntries
 const STAT={terima:'Diterima',waspada:'Peringatan',tolak:'Ditolak',kosong:'Belum diinput'};
 
 /* ---------- state ---------- */
-const DEF_LAB={rs:'RSUD KOLAKA TIMUR',inst:'INSTALASI LABORATORIUM PATOLOGI KLINIK',kota:'Kolaka Timur',dpjp:''};
+const DEF_LAB={rs:'RSUD KOLAKA TIMUR',inst:'INSTALASI LABORATORIUM',kota:'Kolaka Timur',dpjp:''};
 function loadState(){
   let emb=null,loc=null;
   try{emb=JSON.parse($('#qc-data').textContent)}catch(e){}

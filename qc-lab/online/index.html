@@ -168,9 +168,10 @@ const STAT={terima:'Diterima',waspada:'Peringatan',tolak:'Ditolak',kosong:'Belum
 
 /* ---------- state & Supabase sync ---------- */
 const SB_URL='https://tblqknxvjnaiirwmchlq.supabase.co',SB_KEY='sb_publishable_vbjwnBbwaEDaSEPRXef-zg_drAQU1qW';
-const DEF_LAB={rs:'RSUD KOLAKA TIMUR',inst:'INSTALASI LABORATORIUM PATOLOGI KLINIK',kota:'Kolaka Timur',dpjp:''};
+const DEF_LAB={rs:'RSUD KOLAKA TIMUR',inst:'INSTALASI LABORATORIUM',kota:'Kolaka Timur',dpjp:''};
 const CACHE='qc-online-cache-v1';
-let state={v:1,updatedAt:0,lab:{...DEF_LAB},params:[],results:[]};
+let LAB0={};try{LAB0=JSON.parse(localStorage.getItem('qc-lab')||'{}')||{}}catch(e){}
+let state={v:1,updatedAt:0,lab:{...DEF_LAB,...LAB0},params:[],results:[]};
 let ui={pid:null,month:today().slice(0,7),date:today(),run:1,analyst:'',warn:true};
 try{Object.assign(ui,JSON.parse(sessionStorage.getItem('qc-ui')||'{}'))}catch(e){}
 try{ui.analyst=localStorage.getItem('qc-analyst')||ui.analyst}catch(e){}
@@ -183,7 +184,7 @@ const isAdmin=()=>myRole==='admin';
 function setSave(t){$('#savestate').textContent=t}
 function banner(t,btn,fn){$('#banner').innerHTML=t?`<div>${esc(t)}${btn?`<button class="btn sm" id="bn-b">${esc(btn)}</button>`:''}</div>`:'';if(btn)$('#bn-b').onclick=()=>{banner('');fn&&fn()}}
 const sortParams=()=>state.params.sort((a,b)=>(a.created||0)-(b.created||0)||String(a.name).localeCompare(String(b.name)));
-function cache(){try{localStorage.setItem(CACHE,JSON.stringify({u:me&&me.email,role:myRole,state,synced:{p:[...synced.p],r:[...synced.r],lab:synced.lab}}))}catch(e){}}
+function cache(){try{localStorage.setItem('qc-lab',JSON.stringify(state.lab))}catch(e){}try{localStorage.setItem(CACHE,JSON.stringify({u:me&&me.email,role:myRole,state,synced:{p:[...synced.p],r:[...synced.r],lab:synced.lab}}))}catch(e){}}
 function save(msg){state.updatedAt=Date.now();cache();if(msg!==false)toast(msg||'Tersimpan');setSave('Menyinkronkan…');clearTimeout(syncTimer);syncTimer=setTimeout(sync,300)}
 function diff(){
   const pu=[],pd=[],ru=[],rd=[];
