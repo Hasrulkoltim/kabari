@@ -258,6 +258,22 @@ input,select,textarea{background:light-dark(rgba(255,255,255,.72),rgba(255,255,2
 .al-s{grid-area:s;display:flex;flex-wrap:wrap;gap:6px;min-height:24px;align-items:center}.al-m{font-size:13px;color:var(--mute)}
 .igl{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 2px 0;padding:0 2px;border:0;background:none;color:var(--ink);font:650 13px/1.3 inherit;cursor:pointer;text-align:left}
 .igl:first-child{margin-top:0}.igl b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}.igl:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.igrid.big{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:0 0 8px}
+.igrid.big .igt{min-height:66px;padding:10px 12px;gap:10px;font-size:14px;text-align:left;cursor:pointer;color:var(--ink)}
+.igrid.big .igt span.igt-t{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:visible;-webkit-line-clamp:unset}
+.igt-t b{font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.igt-t small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igt[data-st="tolak"] .igt-t small{color:var(--bad);font-weight:600}.igt[data-st="waspada"] .igt-t small{color:light-dark(#8a5a00,var(--warn));font-weight:600}
+div.igl{cursor:default;margin-top:12px}
+.ipop{padding:8px 16px 0;display:flex;flex-direction:column}
+.ip-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:0 2px 12px}
+.ip-x{flex:none;font-size:22px;line-height:1}
+.ip-c{flex:none;padding-top:4px}.ip-hr{display:flex;align-items:flex-start;gap:8px;flex:none}.ip-h .ic-n{min-width:0}
+.ip-b{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:light-dark(rgba(248,251,252,.94),rgba(18,28,34,.94));border-top:1px solid var(--line)}
+.ip-b .btn{min-height:46px}.ip-del{margin-right:auto;color:var(--bad)}
+@media(min-width:761px){.ipop-bg{align-items:center;padding:24px}.ipop .isheet-grab{display:none}.ipop{padding-top:16px}.ipop{border-radius:26px;border-bottom:1px solid light-dark(rgba(255,255,255,.8),rgba(255,255,255,.12));transform:translateY(24px) scale(.98);opacity:0;transition:transform .25s cubic-bezier(.2,.9,.25,1),opacity .2s}.ipop-bg.on .ipop{opacity:1}.ip-b{border-radius:0 0 26px 26px}}
+@media(max-width:760px){.igrid.big{grid-template-columns:repeat(2,1fr);gap:8px}.igrid.big .igt{min-height:60px;font-size:13.5px;padding:9px 10px;border-radius:15px}.ip-b .btn{flex:1}.ip-del{flex:0 0 auto!important}}
+@media(prefers-reduced-motion:reduce){.ipop{transition:none}}
 .igh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 4px -4px;font-size:17px;scroll-margin-top:calc(env(safe-area-inset-top) + 120px)}
 .igh:first-child{margin-top:0}.igh small{font-weight:500;color:var(--mute);font-size:13px}.igh b{font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 .tgh td{background:color-mix(in srgb,var(--pri) 8%,transparent);font-size:14px;padding-top:10px;padding-bottom:10px}.tgh small{color:var(--mute);margin-left:6px}
@@ -529,7 +545,7 @@ async function loadRemote(){
 }
 let rTimer=null;
 function softRender(){clearTimeout(rTimer);rTimer=setTimeout(()=>{const v=location.hash.slice(1);const busy=!$('#modal').hidden||document.activeElement?.matches?.('#view input,#view textarea,#view select');
-  if(v==='input'||busy){banner('Ada data baru dari perangkat lain.','Tampilkan',route);return}route()},400)}
+  if((v==='input'&&$('.ipop'))||busy){banner('Ada data baru dari perangkat lain.','Tampilkan',route);return}route()},400)}
 function onRemote(k,pl){
   if(!org)return;const row=pl.eventType==='DELETE'?pl.old:pl.new;if(!row||row.org_id!==org.id)return;
   if(k==='s'){const gid=String(row.id||'');if(gid.startsWith('log:')){const id=gid.slice(4);state.logs=state.logs||[];if(pl.eventType==='DELETE'){if(!synced.g.has(id))return;synced.g.delete(id);state.logs=state.logs.filter(x=>x.id!==id)}else{const o=pl.new&&pl.new.data;if(!o||!o.id)return;const j=stab(o);if(synced.g.get(o.id)===j)return;synced.g.set(o.id,j);const i=state.logs.findIndex(x=>x.id===o.id);if(i>=0)state.logs[i]=o;else state.logs.push(o)}cache();softRender();return}
@@ -835,108 +851,98 @@ function vBeranda(){
   const toIn=()=>{ui.date=t;ui.run=1;keepUI()};
   $('#b-in').onclick=toIn;
   $$('.alat',V).forEach(b=>b.onclick=()=>{toIn();ui.igo=b.dataset.iid;location.hash='input'});
-  $$('.hr',V).forEach(b=>b.onclick=()=>{ui.pid=b.dataset.p;if(b.classList.contains('hr-kosong')){toIn();location.hash='input';return}ui.month=m;keepUI();location.hash='grafik'});
+  $$('.hr',V).forEach(b=>b.onclick=()=>{ui.pid=b.dataset.p;if(b.classList.contains('hr-kosong')){toIn();ui.iopen=b.dataset.p;location.hash='input';return}ui.month=m;keepUI();location.hash='grafik'});
 }
 
 function vInput(){
   if(!state.params.length)return emptyState();
-  const N=state.params.length,mq=matchMedia('(max-width:760px)'),stMap={};
-  V.innerHTML=`<div class="ihead"><h1>Input hasil QC</h1><p class="lead">Nilai z dan status Westgard dihitung langsung saat diketik. Kosongkan parameter yang tidak diperiksa.</p></div>
+  const N=state.params.length,stMap={};
+  V.innerHTML=`<div class="ihead"><h1>Input hasil QC</h1><p class="lead">Ketuk parameter untuk mengisi hasil kontrol. Nilai z dan status Westgard dihitung langsung saat diketik.</p></div>
   <div class="ictx">
    <label class="ipill"><span>Tanggal</span><input type="date" id="i-date" value="${esc(ui.date)}"></label>
    <label class="ipill"><span>Run</span><select id="i-run">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n==ui.run?'selected':''}>Run ${n}</option>`).join('')}</select></label>
    <label class="ipill grow"><span>Analis</span><input id="i-an" value="${esc(ui.analyst)}" placeholder="Nama analis" autocomplete="name"></label>
   </div>
-  <nav class="igrid" id="i-grid" aria-label="Lompat ke parameter"></nav>
-  <div class="iprog" aria-live="polite"><div class="iprog-t"><span><b id="i-cnt">0</b> dari ${N} parameter terisi</span><span class="iprog-r"><span id="i-chips"></span><button type="button" class="igbtn" id="i-gbtn" aria-label="Tampilkan semua parameter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg></button></span></div><div class="iprog-b"><i id="i-bar"></i></div></div>
-  <div id="i-wrap"></div>
-  <p class="mute ileg" id="i-leg"></p>
-  <div class="savebar"><span class="mute" id="i-sum"></span><button class="btn" id="i-save">Simpan hasil QC</button></div>`;
+  <div class="iprog" aria-live="polite"><div class="iprog-t"><span><b id="i-cnt">0</b> dari ${N} parameter tersimpan</span><span class="iprog-r" id="i-chips"></span></div><div class="iprog-b"><i id="i-bar"></i></div></div>
+  <div class="igrid big" id="i-grid"></div>
+  <p class="mute ileg">Hijau diterima, kuning peringatan 1-2s, merah ditolak. Lingkaran putus-putus berarti belum diisi untuk tanggal dan run ini.</p>`;
   const tgtOf=(ex,L)=>ex?tgt(ex,L):{m:L.mean,s:L.sd,lot:L.lot};
-  const STL={terima:'diterima',waspada:'peringatan',tolak:'ditolak'};
-  const G=instGroups(),multi=G.length>1;
-  const tile=p=>{const st=stMap[p.id]||'';return `<button type="button" class="igt" data-go="${esc(p.id)}" data-st="${st}" aria-label="${esc(p.name)}${st?', '+STL[st]:', belum diisi'}"><i aria-hidden="true"></i><span>${esc(p.name)}</span></button>`};
+  const STL={terima:'Diterima',waspada:'Peringatan',tolak:'Ditolak'};
+  const G=instGroups(),multi=G.length>1,order=G.flatMap(g=>g.ps);
+  const cur=()=>({date:$('#i-date').value||today(),run:+$('#i-run').value});
+  const exOf=(p,date,run)=>state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);
+  const calc=()=>{const{date,run}=cur();for(const k in stMap)delete stMap[k];for(const p of state.params){const ex=exOf(p,date,run);if(ex){const e=evalParam(p).get(ex.id);if(e)stMap[p.id]=e}}};
+  const tile=p=>{const e=stMap[p.id],st=e?.status||'';const sub=e?(st!=='terima'&&e.hit.length?`${STL[st]} ${e.hit.join(', ')}`:STL[st]):[p.levels.length+' level',p.unit].filter(Boolean).join(' · ');
+    return `<button type="button" class="igt" data-go="${esc(p.id)}" data-st="${st}" aria-haspopup="dialog" aria-label="${esc(p.name)}, ${esc(st?STL[st].toLowerCase():'belum diisi')}"><i aria-hidden="true"></i><span class="igt-t"><b>${esc(p.name)}</b><small>${esc(sub)}</small></span></button>`};
   const gcnt=g=>`${g.ps.filter(p=>stMap[p.id]).length}/${g.ps.length}`;
-  const tiles=()=>multi?G.map(g=>`<button type="button" class="igl" data-gi="${esc(g.i.id)}"><span>${esc(g.i.name)}</span><b data-igc="${esc(g.i.id)}">${gcnt(g)}</b></button>${g.ps.map(tile).join('')}`).join(''):state.params.map(tile).join('');
-  const goG=iid=>{const h=$('#ig-'+CSS.escape(iid));if(!h)return;const red=matchMedia('(prefers-reduced-motion: reduce)').matches;h.scrollIntoView({block:'start',behavior:red?'auto':'smooth'});const f=$$(`#i-wrap input.v`).find(x=>x.value===''&&instOf(state.params.find(q=>q.id===x.dataset.p)).id===iid);setTimeout(()=>f?.focus({preventScroll:true}),red?0:380)};
-  const go=pid=>{const card=$('#ic-'+CSS.escape(pid)),inp=$$(`#i-wrap input.v[data-p="${CSS.escape(pid)}"]`),tgt=card||inp[0]?.closest('tr');if(!tgt)return;
-    const red=matchMedia('(prefers-reduced-motion: reduce)').matches;tgt.scrollIntoView({block:'start',behavior:red?'auto':'smooth'});
-    const f=inp.find(x=>x.value==='')||inp[0];setTimeout(()=>f?.focus({preventScroll:true}),red?0:380);
-    tgt.classList.remove('flash');void tgt.offsetWidth;tgt.classList.add('flash')};
-  const sheet=()=>{const o=document.createElement('div');o.className='isheet-bg';
-    o.innerHTML=`<div class="isheet" role="dialog" aria-modal="true" aria-labelledby="ish-t"><div class="isheet-grab" aria-hidden="true"></div><div class="isheet-h"><b id="ish-t">Lompat ke parameter</b><span class="mute">${Object.keys(stMap).length} dari ${N} terisi</span></div><div class="igrid in-sheet">${tiles()}</div></div>`;
-    document.body.append(o);requestAnimationFrame(()=>o.classList.add('on'));
-    const kd=e=>{if(e.key==='Escape'){e.stopImmediatePropagation();close()}};addEventListener('keydown',kd,true);
-    const close=pid=>{removeEventListener('keydown',kd,true);o.classList.remove('on');setTimeout(()=>{o.remove();if(pid)go(pid);else $('#i-gbtn')?.focus()},220)};
-    o.onclick=e=>{const b=e.target.closest('[data-go]');if(b){close(b.dataset.go);return}const gl=e.target.closest('[data-gi]');if(gl){removeEventListener('keydown',kd,true);o.classList.remove('on');setTimeout(()=>{o.remove();goG(gl.dataset.gi)},220);return}if(e.target===o)close()};$('.igt',o)?.focus({preventScroll:true})};
-  const gridUp=()=>{const g=$('#i-grid');if(!g)return;if(!g.firstChild){g.innerHTML=tiles();return}$$('.igt',g).forEach(b=>{const st=stMap[b.dataset.go]||'';if(b.dataset.st!==st){b.dataset.st=st;b.setAttribute('aria-label',b.textContent+(st?', '+STL[st]:', belum diisi'))}})};
-  const tableHTML=(date,run)=>`<div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol / lot</th><th class="n">Target X ± SD</th><th class="n">Nilai agar diterima</th><th class="n">Hasil</th><th class="n">z</th><th>Westgard</th></tr></thead><tbody id="i-body">${G.map(g=>(multi?`<tr class="tgh" id="ig-${esc(g.i.id)}"><td colspan="7"><b>${esc(instLabel(g.i))}</b> <small data-igc="${esc(g.i.id)}">${gcnt(g)}</small></td></tr>`:'')+g.ps.map(p=>{const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);const d=dp(p);
-      return p.levels.map((L,i)=>{const t=tgtOf(ex,L);const v=ex?.values?.[L.id];
-        return `<tr class="${i===0?'grp':''}">${i===0?`<td rowspan="${p.levels.length}"><b>${esc(p.name)}</b><br><small>${esc(p.unit||'')}</small></td>`:''}
-        <td>${esc(L.name)}<br><small>${esc(t.lot||'–')}</small></td><td class="n">${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}</td><td class="n" id="lim-${esc(p.id)}-${esc(L.id)}"></td>
-        <td class="n"><input class="v" inputmode="decimal" enterkeyhint="next" data-p="${esc(p.id)}" data-l="${esc(L.id)}" value="${v==null?'':esc(String(v).replace('.',','))}" aria-label="Hasil ${esc(p.name)} ${esc(L.name)}"></td>
-        <td class="n"><span class="z" id="z-${esc(p.id)}-${esc(L.id)}"></span></td>${i===0?`<td rowspan="${p.levels.length}" id="st-${esc(p.id)}"></td>`:''}</tr>`}).join('')}).join('')).join('')}</tbody></table></div>`;
-  const cardsHTML=(date,run)=>`<div class="icards" id="i-body">${G.map(g=>(multi?`<h2 class="igh" id="ig-${esc(g.i.id)}"><span>${esc(g.i.name)}${g.i.model?` <small>${esc(g.i.model)}</small>`:''}</span><b data-igc="${esc(g.i.id)}">${gcnt(g)}</b></h2>`:'')+g.ps.map(p=>{const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);const d=dp(p);
-      return `<section class="ic" id="ic-${esc(p.id)}"><header class="ic-h"><div class="ic-n"><b>${esc(p.name)}</b><small>${esc([p.subunit,p.unit].filter(Boolean).join(', '))}</small></div><div class="ic-st" id="st-${esc(p.id)}"></div></header>
-      ${p.levels.map(L=>{const t=tgtOf(ex,L);const v=ex?.values?.[L.id];const k=esc(p.id)+'-'+esc(L.id);
-        return `<div class="ic-l"><div class="ic-lh"><span class="ic-ln">${esc(L.name)}</span><span class="ic-tg">X ${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}${t.lot?` · lot ${esc(t.lot)}`:''}</span></div>
-        <div class="ic-row"><input class="v ic-in" inputmode="decimal" enterkeyhint="next" placeholder="Hasil" data-p="${esc(p.id)}" data-l="${esc(L.id)}" value="${v==null?'':esc(String(v).replace('.',','))}" aria-label="Hasil ${esc(p.name)} ${esc(L.name)}"><span class="ic-u">${esc(p.unit||'')}</span><span class="z ic-z" id="z-${k}"></span></div>
-        <div class="gauge" aria-hidden="true"><i class="g-t" style="left:25%"></i><i class="g-t" style="left:50%"></i><i class="g-t" style="left:75%"></i><b class="g-m" id="g-${k}" hidden></b></div>
-        <div class="ic-lim"><span>Diterima</span><div id="lim-${k}"></div></div></div>`}).join('')}</section>`}).join('')).join('')}</div>`;
-  const fill=keep=>{
-    const date=$('#i-date').value||today(),run=+$('#i-run').value;
-    for(const k in stMap)delete stMap[k];
-    $('#i-wrap').innerHTML=mq.matches?cardsHTML(date,run):tableHTML(date,run);
-    $('#i-leg').innerHTML=mq.matches?'Skala di bawah hasil: tengah = rerata, garis = ±1SD, ±2SD. Hijau diterima, kuning peringatan 1-2s, merah di luar 3SD. Rentang "diterima" ikut menyesuaikan riwayat run (2-2s, 4-1s, 10x, dll.).':'<b style="color:var(--ok)">Angka hijau</b> = rentang hasil yang diterima tanpa peringatan. <b>Peringatan</b> = masih diterima (1-2s) bila tidak melanggar aturan lain; di luar rentang itu run ditolak. Rentang menyesuaikan riwayat run sebelumnya (2-2s, 4-1s, 10x, dll.) dan hasil level lain yang sudah diisi.';
-    if(keep)for(const [k,v] of Object.entries(keep)){const[pid,lid]=k.split('\u0001');const el=$(`#i-wrap input[data-p="${CSS.escape(pid)}"][data-l="${CSS.escape(lid)}"]`);if(el)el.value=v}
-    state.params.forEach(p=>preview(p,date,run));
-  };
-  const collect=(p,date,run)=>{const vals={};let any=false;for(const L of p.levels){const el=$(`#i-wrap input[data-p="${CSS.escape(p.id)}"][data-l="${CSS.escape(L.id)}"]`);const n=num(el?.value);if(n!=null){vals[L.id]=n;any=true}}const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);return{vals,any,ex}};
-  const sumUp=()=>{const v=Object.values(stMap),n=v.length,rj=v.filter(x=>x==='tolak').length,wn=v.filter(x=>x==='waspada').length;
+  const render=()=>{calc();
+    $('#i-grid').innerHTML=multi?G.map(g=>`<div class="igl" role="heading" aria-level="2" id="ig-${esc(g.i.id)}"><span>${esc(instLabel(g.i))}</span><b>${gcnt(g)}</b></div>${g.ps.map(tile).join('')}`).join(''):state.params.map(tile).join('');
+    const v=Object.values(stMap),n=v.length,rj=v.filter(e=>e.status==='tolak').length,wn=v.filter(e=>e.status==='waspada').length;
     $('#i-cnt').textContent=n;$('#i-bar').style.width=(n/N*100)+'%';
     $('#i-chips').innerHTML=(rj?`<span class="chip c-tolak">${rj} ditolak</span>`:'')+(wn?`<span class="chip c-waspada">${wn} peringatan</span>`:'');
-    $('#i-sum').textContent=n?`${n} dari ${N} terisi${rj?`, ${rj} ditolak`:''}`:'Belum ada hasil diisi';islProg(n,N,rj);gridUp();if(multi)for(const g of G){const t=gcnt(g);$$(`[data-igc="${CSS.escape(g.i.id)}"]`).forEach(el=>{if(el.textContent!==t)el.textContent=t})}};
-  const gauge=(k,z,st)=>{const g=$('#g-'+k);if(!g)return;if(z==null){g.hidden=true;return}g.hidden=false;g.style.left=((Math.max(-4,Math.min(4,z))+4)/8*100)+'%';g.className='g-m '+(Math.abs(z)>3?'b':Math.abs(z)>2?'w':'')};
-  const preview=(p,date,run)=>{const{vals,any,ex}=collect(p,date,run);const st=$('#st-'+CSS.escape(p.id)),card=$('#ic-'+CSS.escape(p.id));
-    for(const L of p.levels){const k=CSS.escape(p.id)+'-'+CSS.escape(L.id),z=$('#z-'+k);if(z){z.textContent='';z.className=z.classList.contains('ic-z')?'z ic-z':'z'}gauge(k,null)}
-    {const ctx=ctxBefore(p,date,run);for(const L of p.levels){const c=$('#lim-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(!c)continue;const t=tgtOf(ex,L);if(!(t.s>0)){c.innerHTML='';continue}
-      const others=p.levels.filter(K=>K.id!==L.id).map(K=>{const v=vals[K.id];if(v==null)return null;const tk=tgtOf(ex,K);return tk.s>0?{lid:K.id,v,z:zr((v-tk.m)/tk.s),lot:tk.lot}:null}).filter(Boolean);
-      c.innerHTML=limHTML(p,t,accLimits(L,t,ctx,others))}}
-    if(!any){delete stMap[p.id];st.innerHTML=ex?'<small>Akan dihapus</small>':'';if(card)card.dataset.st='';sumUp();return}
-    const tmp={id:ex?.id||'__tmp',pid:p.id,date,run,values:vals,t:{...snap(p),...(ex?.t||{})}};const e=evalParam(p,tmp).get(tmp.id);
-    for(const x of e.pts){const k=CSS.escape(p.id)+'-'+CSS.escape(x.lid),z=$('#z-'+k);if(z){z.textContent=fz(x.z);z.className=(z.classList.contains('ic-z')?'z ic-z ':'z ')+zcls(x.z)}gauge(k,x.z)}
-    st.innerHTML=chip(e.status,mq.matches?null:e.hit)+(mq.matches&&e.hit.length?`<small class="ic-rule">${esc(e.hit.join(', '))}</small>`:'');stMap[p.id]=e.status;if(card)card.dataset.st=e.status;
-    sumUp();
+    islProg(n,N,rj)};
+  const nextOf=p=>{const i=order.indexOf(p);for(let k=1;k<order.length;k++){const q=order[(i+k)%order.length];if(!stMap[q.id])return q}return null};
+  const gauge=(k,z)=>{const g=$('#g-'+k);if(!g)return;if(z==null){g.hidden=true;return}g.hidden=false;g.style.left=((Math.max(-4,Math.min(4,z))+4)/8*100)+'%';g.className='g-m '+(Math.abs(z)>3?'b':Math.abs(z)>2?'w':'')};
+  let pop=null;
+  const open=pid=>{const p=state.params.find(q=>q.id===pid);if(!p)return;if(pop)pop.close(true);
+    const{date,run}=cur(),ex=exOf(p,date,run),d=dp(p),ins=instOf(p);
+    const o=document.createElement('div');o.className='isheet-bg ipop-bg';
+    o.innerHTML=`<div class="isheet ipop" role="dialog" aria-modal="true" aria-labelledby="ip-t"><div class="isheet-grab" aria-hidden="true"></div>
+     <header class="ip-h"><div class="ic-n"><b id="ip-t">${esc(p.name)}</b><small>${esc([multi?ins.name:p.subunit,p.unit].filter(Boolean).join(' · '))}${multi||p.subunit||p.unit?' · ':''}${esc(dateLabel(date))}, run ${run}</small></div><div class="ip-hr"><span class="ic-st" id="ip-st"></span><button type="button" class="icon ip-x" aria-label="Tutup">×</button></div></header>
+     <section class="ic ip-c" data-st="">
+     ${p.levels.map(L=>{const t=tgtOf(ex,L);const v=ex?.values?.[L.id];const k=esc(p.id)+'-'+esc(L.id);
+       return `<div class="ic-l"><div class="ic-lh"><span class="ic-ln">${esc(L.name)}</span><span class="ic-tg">X ${esc(f(t.m,d))} ± ${esc(f(t.s,d+1))}${t.lot?` · lot ${esc(t.lot)}`:''}</span></div>
+       <div class="ic-row"><input class="v ic-in" inputmode="decimal" enterkeyhint="next" placeholder="Hasil" data-l="${esc(L.id)}" value="${v==null?'':esc(String(v).replace('.',','))}" aria-label="Hasil ${esc(p.name)} ${esc(L.name)}"><span class="ic-u">${esc(p.unit||'')}</span><span class="z ic-z" id="z-${k}"></span></div>
+       <div class="gauge" aria-hidden="true"><i class="g-t" style="left:25%"></i><i class="g-t" style="left:50%"></i><i class="g-t" style="left:75%"></i><b class="g-m" id="g-${k}" hidden></b></div>
+       <div class="ic-lim"><span>Diterima</span><div id="lim-${k}"></div></div></div>`}).join('')}</section>
+     <div class="ip-b">${ex?'<button type="button" class="btn ghost ip-del" id="ip-del">Hapus</button>':''}<button type="button" class="btn ghost" id="ip-next">Simpan &amp; lanjut</button><button type="button" class="btn" id="ip-save">Simpan</button></div></div>`;
+    document.body.append(o);
+    const ins$=()=>$$('input.v',o),snapV=()=>ins$().map(x=>x.value.trim()).join('\u0001'),init=snapV(),dirty=()=>snapV()!==init;
+    const collect=()=>{const vals={};let any=false;for(const L of p.levels){const n=num($(`input[data-l="${CSS.escape(L.id)}"]`,o)?.value);if(n!=null){vals[L.id]=n;any=true}}return{vals,any}};
+    const prev=()=>{const{vals,any}=collect(),st=$('#ip-st',o),card=$('.ip-c',o);
+      for(const L of p.levels){const k=CSS.escape(p.id)+'-'+CSS.escape(L.id),z=$('#z-'+k);if(z){z.textContent='';z.className='z ic-z'}gauge(k,null)}
+      const ctx=ctxBefore(p,date,run);for(const L of p.levels){const c=$('#lim-'+CSS.escape(p.id)+'-'+CSS.escape(L.id));if(!c)continue;const t=tgtOf(ex,L);if(!(t.s>0)){c.innerHTML='';continue}
+        const others=p.levels.filter(K=>K.id!==L.id).map(K=>{const v=vals[K.id];if(v==null)return null;const tk=tgtOf(ex,K);return tk.s>0?{lid:K.id,v,z:zr((v-tk.m)/tk.s),lot:tk.lot}:null}).filter(Boolean);
+        c.innerHTML=limHTML(p,t,accLimits(L,t,ctx,others))}
+      if(!any){st.innerHTML=ex?'<small>Kosong: hasil lama akan dihapus</small>':'';card.dataset.st='';return}
+      const tmp={id:ex?.id||'__tmp',pid:p.id,date,run,values:vals,t:{...snap(p),...(ex?.t||{})}};const e=evalParam(p,tmp).get(tmp.id);
+      for(const x of e.pts){const k=CSS.escape(p.id)+'-'+CSS.escape(x.lid),z=$('#z-'+k);if(z){z.textContent=fz(x.z);z.className='z ic-z '+zcls(x.z)}gauge(k,x.z)}
+      st.innerHTML=chip(e.status)+(e.hit.length?`<small class="ic-rule">${esc(e.hit.join(', '))}</small>`:'');card.dataset.st=e.status};
+    const vv=window.visualViewport,sh=$('.ipop',o),fit=()=>{if(!vv)return;o.style.top=vv.offsetTop+'px';o.style.height=vv.height+'px';o.style.bottom='auto';sh.style.maxHeight=Math.round(vv.height*(matchMedia('(max-width:760px)').matches?.94:.9))+'px'};
+    vv&&(vv.addEventListener('resize',fit),vv.addEventListener('scroll',fit));fit();
+    const kd=e=>{if(e.key!=='Escape'||$('.modal.cfm')||!$('#modal').hidden)return;e.stopImmediatePropagation();close()};addEventListener('keydown',kd,true);
+    const close=async force=>{if(!force&&dirty()&&!await ask('Tutup tanpa menyimpan?','Hasil yang sudah diketik belum disimpan.','Tutup',true))return false;
+      removeEventListener('keydown',kd,true);vv&&(vv.removeEventListener('resize',fit),vv.removeEventListener('scroll',fit));o.classList.remove('on');if(pop&&pop.o===o)pop=null;setTimeout(()=>o.remove(),220);
+      if(!force)$(`#i-grid [data-go="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true});return true};
+    const commit=async next=>{const an=$('#i-an').value.trim(),{vals,any}=collect();
+      if(!any){if(!ex){toast('Isi minimal satu level dulu');ins$()[0]?.focus();return}
+        if(!await ask('Hapus hasil ini?',`Hasil ${p.name}, ${dateLabel(date)} run ${run} akan dihapus.`,'Hapus',true))return;
+        state.results=state.results.filter(r=>r!==ex);save(false);await close(true);render();toast(`${p.name}: hasil dihapus`);$(`#i-grid [data-go="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true});return}
+      let id;if(ex){ex.values=vals;ex.analyst=an||ex.analyst;ex.t={...snap(p),...(ex.t||{})};id=ex.id}else{id=uid();state.results.push({id,pid:p.id,date,run,values:vals,t:snap(p),analyst:an,action:'',ts:Date.now()})}
+      save(false);await close(true);render();
+      const e=evalParam(p).get(id),nx=next?nextOf(p):null;
+      const after=()=>{if(nx)open(nx.id);else{if(next)toast('Semua parameter run ini sudah tersimpan');$(`#i-grid [data-go="${CSS.escape(p.id)}"]`)?.focus({preventScroll:true})}};
+      if(e.status==='terima'){toast(`${p.name} tersimpan · diterima`);after();return}
+      modal(`<h3>${esc(p.name)}: ${e.status==='tolak'?'run ditolak':'peringatan'}</h3><p>${chip(e.status,e.hit)}</p><p><b>${esc(errTypes(e.hit))}.</b> ${esc(suggest(e.hit))}</p>
+       <p class="mute">${e.status==='tolak'?'Tunda pelaporan hasil pasien untuk parameter ini. Catat masalah dan tindakan koreksi di Evaluasi PMI.':'Run masih diterima. Pantau run berikutnya.'}</p>
+       <div class="row end"><a class="btn ghost" href="#evaluasi" data-ev>Ke Evaluasi PMI</a><button class="btn" data-c>${nx?'Lanjut: '+esc(nx.name):'Tutup'}</button></div>`,dl=>dl.onclick=ev=>{if(ev.target.closest('[data-ev]')){ui.month=date.slice(0,7);keepUI();closeModal()}else if(ev.target.closest('[data-c]')){closeModal();after()}});
+    };
+    o.addEventListener('input',e=>{if(e.target.matches('input.v'))prev()});
+    o.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input.v'))return;e.preventDefault();const a=ins$(),i=a.indexOf(e.target);if(a[i+1])a[i+1].focus();else commit(true)});
+    o.onclick=e=>{if(e.target===o||e.target.closest('.ip-x'))close()};
+    $('#ip-save',o).onclick=()=>commit(false);$('#ip-next',o).onclick=()=>commit(true);
+    $('#ip-del',o)&&($('#ip-del',o).onclick=()=>{ins$().forEach(x=>x.value='');prev();commit(false)});
+    pop={o,close};prev();
+    requestAnimationFrame(()=>o.classList.add('on'));
+    const a=ins$();(a.find(x=>x.value==='')||a[0])?.focus({preventScroll:true});
   };
-  const wrap=$('#i-wrap');
-  $('#i-grid').onclick=e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);return}const gl=e.target.closest('[data-gi]');if(gl)goG(gl.dataset.gi)};$('#i-gbtn').onclick=sheet;
-  wrap.addEventListener('input',e=>{const p=state.params.find(q=>q.id===e.target.dataset.p);if(p)preview(p,$('#i-date').value,+$('#i-run').value)});
-  wrap.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input.v'))return;e.preventDefault();const all=$$('#i-wrap input.v'),i=all.indexOf(e.target);(all[i+1]||$('#i-save')).focus()});
-  const onMq=()=>{const keep={};$$('#i-wrap input.v').forEach(el=>{if(el.value!=='')keep[el.dataset.p+'\u0001'+el.dataset.l]=el.value});fill(keep)};
-  mq.addEventListener('change',onMq);ro={disconnect(){mq.removeEventListener('change',onMq)}};
-  $('#i-date').onchange=$('#i-run').onchange=()=>{ui.date=$('#i-date').value;ui.run=+$('#i-run').value;keepUI();fill()};
+  $('#i-grid').onclick=e=>{const b=e.target.closest('[data-go]');if(b)open(b.dataset.go)};
+  ro={disconnect(){pop&&pop.close(true)}};
+  $('#i-date').onchange=$('#i-run').onchange=()=>{ui.date=$('#i-date').value;ui.run=+$('#i-run').value;keepUI();render()};
   $('#i-an').onchange=e=>{ui.analyst=e.target.value.trim();try{localStorage.setItem('qc-analyst',ui.analyst)}catch(_){}};
-  $('#i-save').onclick=async()=>{
-    const date=$('#i-date').value,run=+$('#i-run').value,an=$('#i-an').value.trim();
-    if(!date){toast('Pilih tanggal dulu');return}
-    {const pl=state.params.map(p=>collect(p,date,run)),nS=pl.filter(x=>x.any).length,nD=pl.filter(x=>!x.any&&x.ex).length;
-     if(!nS&&!nD){toast('Belum ada hasil yang diisi');return}
-     if(!await ask('Simpan hasil QC?',`${dateLabel(date)}, run ${run}: ${nS} parameter akan disimpan${nD?`, ${nD} hasil lama dihapus karena dikosongkan`:''}${an?` · analis ${an}`:''}.`,'Simpan'))return}
-    const summary=[];let changed=0;
-    for(const p of state.params){const{vals,any,ex}=collect(p,date,run);
-      if(any){if(ex){ex.values=vals;ex.analyst=an||ex.analyst;ex.t={...snap(p),...(ex.t||{})}}else state.results.push({id:uid(),pid:p.id,date,run,values:vals,t:snap(p),analyst:an,action:'',ts:Date.now()});changed++}
-      else if(ex){state.results=state.results.filter(r=>r!==ex);changed++}
-    }
-    if(!changed){toast('Belum ada hasil yang diisi');return}
-    for(const p of state.params){const ex=state.results.find(r=>r.pid===p.id&&r.date===date&&r.run===run);if(ex){const e=evalParam(p).get(ex.id);summary.push({p,e})}}
-    save(false);
-    const bad=summary.filter(s=>s.e.status!=='terima');
-    modal(`<h3>Hasil QC ${esc(dateLabel(date))}, run ${run}</h3><table class="tbl"><tbody>${summary.map(({p,e})=>`<tr><td><b>${esc(p.name)}</b></td><td>${chip(e.status,e.hit)}</td></tr>${e.status!=='terima'?`<tr><td colspan="2"><small><b>${esc(errTypes(e.hit))}.</b> ${esc(suggest(e.hit))}</small></td></tr>`:''}`).join('')}</tbody></table>
-    <p class="mute" style="margin-top:12px">${bad.length?'Catat masalah dan tindakan koreksi di halaman Evaluasi PMI.':'Semua run diterima. Hasil pasien boleh dilaporkan.'}</p><div class="row end">${bad.length?'<a class="btn ghost" href="#evaluasi" data-c>Ke Evaluasi PMI</a>':''}<button class="btn" data-c>Selesai</button></div>`,d=>d.onclick=e=>{if(e.target.closest('[data-c]')){ui.month=date.slice(0,7);keepUI();closeModal()}});
-    fill();
-  };
-  fill();
-  if(ui.igo){const iid=ui.igo;delete ui.igo;keepUI();setTimeout(()=>goG(iid),60)}
+  render();
+  if(ui.iopen){const pid=ui.iopen;delete ui.iopen;keepUI();setTimeout(()=>open(pid),60)}
+  else if(ui.igo){const iid=ui.igo;delete ui.igo;keepUI();setTimeout(()=>{const h=$('#ig-'+CSS.escape(iid));if(!h)return;const red=matchMedia('(prefers-reduced-motion: reduce)').matches;h.scrollIntoView({block:'start',behavior:red?'auto':'smooth'});const t=order.find(q=>instOf(q).id===iid&&!stMap[q.id]);t&&$(`#i-grid [data-go="${CSS.escape(t.id)}"]`)?.focus({preventScroll:true})},60)}
 }
 
 function monthRows(p,month){return [...evalParam(p).values()].filter(e=>e.r.date.startsWith(month))}
