@@ -754,7 +754,7 @@ const isHema=p=>HEMA.test(String(p.name||'').trim())||/hemato/i.test(p.subunit||
 const ELEK=/^(natrium|sodium|na\b|kalium|potassium|k\b|klorida|chloride|cl\b|elektrolit|lithium|li\b|kalsium ion|ion kalsium|ica\b)/i;
 const KOAG=/^(pt\b|protrombin|aptt|inr\b|fibrinogen|d-?dimer|tt\b|thrombin time)/i;
 const defInst=p=>{const n=String(p.name||'').trim();return isHema(p)?'hm':ELEK.test(n)?'el':KOAG.test(n)?'ko':'kk'};
-function guessModel(id){const c={};for(const p of state.params){const t=String(p.instrument||'').trim();if(!t||DEF_INSTS.some(d=>d.name.toLowerCase()===t.toLowerCase())||/^koagulasi$/i.test(t)||(p.inst&&p.inst!==id)||(!p.inst&&defInst(p)!==id))continue;c[t]=(c[t]||0)+1}let best='',n=0;for(const k in c)if(c[k]>n){best=k;n=c[k]}return best}
+function guessModel(id){const c={};for(const p of state.params){const t=String(p.instrument||'').trim();if(!t||DEF_INSTS.some(d=>d.name.toLowerCase()===t.toLowerCase())||/^(koagulasi|imunokimia|analisa gas darah)$/i.test(t)||(p.inst&&p.inst!==id)||(!p.inst&&defInst(p)!==id))continue;c[t]=(c[t]||0)+1}let best='',n=0;for(const k in c)if(c[k]>n){best=k;n=c[k]}return best}
 const insts=()=>Array.isArray(state.lab.insts)&&state.lab.insts.length?state.lab.insts:DEF_INSTS.map(i=>({...i,model:guessModel(i.id)}));
 function instOf(p){const L=insts();return L.find(i=>i.id===p.inst)||L.find(i=>i.id===defInst(p))||L.find(i=>i.id==='kk')||L[0]}
 const instLabel=i=>i?(i.model?`${i.name} · ${i.model}`:i.name):'';
@@ -765,7 +765,7 @@ const LOGK={kal:'Kalibrasi',rgn:'Ganti lot reagen',ktl:'Ganti lot kontrol',prw:'
 const LOGS={kal:'K',rgn:'R',ktl:'C',prw:'P',prb:'X',lain:'•'};
 const logs=()=>state.logs||(state.logs=[]);
 function logsOf(p,month){const iid=instOf(p).id;return logs().filter(l=>l.iid===iid&&(!l.pid||l.pid===p.id)&&(!month||String(l.date).startsWith(month))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
-/* TEa bawaan: kriteria penerimaan CLIA 2024. p = persen, a = batas absolut (berlaku yang lebih besar), u = satuan untuk batas absolut */
+/* TEa bawaan: kriteria penerimaan CLIA (42 CFR 493.931 kimia, 493.941 hematologi/koagulasi; revisi berlaku 11 Juli 2024). p = persen, a = batas absolut (berlaku yang lebih besar), u = satuan untuk batas absolut */
 const TEA=[[/^(glukosa|gula darah)/i,{p:8,a:6,u:'mg/dL'}],[/^bun\b/i,{p:9,a:2,u:'mg/dL'}],[/^ureum\b/i,{p:9,a:4.3,u:'mg/dL'}],[/^kreatinin/i,{p:10,a:0.2,u:'mg/dL'}],[/^asam urat/i,{p:10}],
  [/^kolesterol( total)?\b/i,{p:10}],[/^hdl/i,{p:20,a:6,u:'mg/dL'}],[/^ldl/i,{p:20}],[/^trigliserida/i,{p:15}],[/^(sgot|ast)\b/i,{p:15,a:6,u:'U/L'}],[/^(sgpt|alt)\b/i,{p:15,a:6,u:'U/L'}],
  [/^(alkali fosfatase|alp)\b/i,{p:20}],[/^(gamma ?-?gt|ggt)/i,{p:15,a:5,u:'U/L'}],[/^bilirubin total/i,{p:20,a:0.4,u:'mg/dL'}],[/^protein total/i,{p:8}],[/^albumin/i,{p:8}],[/^hba1c/i,{p:8}],
@@ -773,10 +773,12 @@ const TEA=[[/^(glukosa|gula darah)/i,{p:8,a:6,u:'mg/dL'}],[/^bun\b/i,{p:9,a:2,u:
  [/^magnesium/i,{p:15}],[/^(besi|fe\b|iron)/i,{p:15}],[/^tibc\b/i,{p:20}],
  [/^(natrium|sodium|na)\b/i,{a:4,u:'mmol/L'}],[/^(kalium|potassium|k)\b/i,{a:0.3,u:'mmol/L'}],[/^(klorida|chloride|cl)\b/i,{p:5}],
  [/^(hemoglobin|hb|hgb)\b/i,{p:4}],[/^(hematokrit|hct)\b/i,{p:4}],[/^(leukosit|wbc)\b/i,{p:10}],[/^(eritrosit|rbc)\b/i,{p:4}],[/^(trombosit|plt)\b/i,{p:25}],
- [/^(pt|protrombin)\b/i,{p:15}],[/^aptt\b/i,{p:15}],[/^fibrinogen/i,{p:20}]];
+ [/^(pt|protrombin|inr)\b/i,{p:15}],[/^aptt\b/i,{p:15}],[/^fibrinogen/i,{p:20}],
+ [/^(feritin|ferritin)/i,{p:20}],[/^(hs-?)?(troponin i|ctni)\b/i,{p:30,a:0.9,u:'ng/mL'}],[/^(hs-?)?(troponin t|ctnt)\b/i,{p:30,a:0.2,u:'ng/mL'}],[/^psa\b/i,{p:20,a:0.2,u:'ng/mL'}],[/^(nt-?)?(pro ?)?bnp\b/i,{p:30}],
+ [/^(co2 total|total co2|co2\b|bikarbonat|hco3)/i,{p:20}],[/^ph\b/i,{a:0.04,u:''}],[/^pco2\b/i,{p:8,a:5,u:'mmHg'}],[/^po2\b/i,{p:15,a:15,u:'mmHg'}]];
 const teaDef=name=>{for(const[re,v]of TEA)if(re.test(String(name||'').trim()))return v;return null};
 const unitEq=(a,b)=>String(a||'').toLowerCase().replace(/\s+/g,'').replace('μ','µ')===String(b||'').toLowerCase().replace(/\s+/g,'');
-const teaTxt=(d,unit)=>{const ab=d.a!=null&&unitEq(unit,d.u)?`±${f(d.a,Number.isInteger(d.a)?0:1)} ${d.u}`:'';return d.p!=null&&ab?`${f(d.p,0)}% atau ${ab}`:d.p!=null?`${f(d.p,0)}%`:ab||''};
+const teaTxt=(d,unit)=>{const ab=d.a!=null&&unitEq(unit,d.u)?`±${f(d.a,(String(d.a).split('.')[1]||'').length)} ${d.u}`.trim():'';return d.p!=null&&ab?`${f(d.p,0)}% atau ${ab}`:d.p!=null?`${f(d.p,0)}%`:ab||''};
 /* TEa dalam % pada kadar level L: CLIA memakai yang lebih besar antara batas % dan batas absolut */
 function teaOf(p,L){if(p.tea>0)return{v:p.tea,src:'ditetapkan lab',txt:f(p.tea,1).replace(/,0$/,'')+'%'};const d=teaDef(p.name);if(!d)return null;
   const ab=d.a!=null&&unitEq(p.unit,d.u),txt=teaTxt(d,p.unit);if(!txt)return null;const at=m=>ab&&m>0?d.a/m*100:null;
@@ -1077,13 +1079,13 @@ function paramForm(orig,pre){
 /* Katalog parameter QC per alat: nama, satuan, desimal, pola nama yang sudah ada, catatan */
 const CATALOG=[
  {iid:'kk',name:'Kimia klinik',lv:['Normal','Patologis'],note:'Serum kontrol multianalit, minimal 2 level (normal dan patologis) tiap run.',items:[
-  ['Glukosa','mg/dL',0,/^(glukosa|gula darah)/i],['Ureum','mg/dL',0,/^(ureum|urea)\b/i,'BUN = ureum ÷ 2,14; cukup QC salah satu.'],['Kreatinin','mg/dL',2,/^kreatinin/i],['Asam urat','mg/dL',1,/^asam urat/i],
+  ['Glukosa','mg/dL',0,/^(glukosa|gula darah)/i],['Ureum','mg/dL',0,/^(ureum|urea)\b/i,'CLIA mengatur BUN (9% atau ±2 mg/dL); untuk ureum dikonversi ×2,14 = ±4,3 mg/dL.'],['Kreatinin','mg/dL',2,/^kreatinin/i],['Asam urat','mg/dL',1,/^asam urat/i],
   ['Kolesterol total','mg/dL',0,/^kolesterol( total)?$/i],['HDL kolesterol','mg/dL',0,/^hdl/i],['LDL kolesterol','mg/dL',0,/^ldl/i,'Hanya bila LDL diukur langsung (direk). LDL hitungan Friedewald tidak di-QC.'],['Trigliserida','mg/dL',0,/^trigliserida/i],
   ['SGOT (AST)','U/L',0,/^(sgot|ast)\b/i],['SGPT (ALT)','U/L',0,/^(sgpt|alt)\b/i],['Gamma GT','U/L',0,/^(gamma ?-?gt|ggt)/i],['Alkali fosfatase','U/L',0,/^(alkali fosfatase|alp)\b/i],
   ['Bilirubin total','mg/dL',2,/^bilirubin total/i],['Bilirubin direk','mg/dL',2,/^bilirubin direk/i],['Protein total','g/dL',1,/^protein total/i,'Globulin = protein total − albumin; globulin tidak di-QC.'],['Albumin','g/dL',1,/^albumin/i],
   ['LDH','U/L',0,/^ldh\b/i],['CK','U/L',0,/^(ck|cpk)\b(?!-?mb)/i],['CK-MB','U/L',0,/^ck-?mb/i,'U/L untuk metode imunoinhibisi. Ganti satuan ke ng/mL bila metode massa.'],['Amilase','U/L',0,/^amilase/i],['Lipase','U/L',0,/^lipase/i,'Belum ada kriteria CLIA; tetapkan TEa lab (misalnya dari variasi biologis).'],
   ['Kalsium','mg/dL',1,/^(kalsium|calcium)( total)?$/i,'Kalsium total. Kalsium ion diperiksa di alat elektrolit atau gas darah.'],['Fosfor','mg/dL',1,/^(fosfor|fosfat)/i,'Fosfat anorganik.'],['Magnesium','mg/dL',1,/^magnesium/i],
-  ['Besi (Fe serum)','µg/dL',0,/^(besi|fe\b|iron)/i],['TIBC','µg/dL',0,/^tibc\b/i],['HbA1c','%',1,/^hba1c/i,'Bila memakai alat tersendiri (HPLC/POCT), pilih atau buat alatnya di form.'],['CRP kuantitatif','mg/L',1,/^(hs-?)?crp/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
+  ['Besi (Fe serum)','µg/dL',0,/^(besi|fe\b|iron)/i],['TIBC','µg/dL',0,/^tibc\b/i],['HbA1c','%',1,/^hba1c/i,'Bila memakai alat tersendiri (HPLC/POCT), pilih atau buat alatnya di form.'],['CO2 total (bikarbonat)','mmol/L',0,/^(co2 total|total co2|co2\b|bikarbonat|hco3)/i],['CRP kuantitatif','mg/L',1,/^(hs-?)?crp/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
  {iid:'el',name:'Elektrolit',lv:['Normal','Patologis'],note:'Alat ISE direk atau indirek. Kontrol elektrolit 2 level tiap run.',items:[
   ['Natrium','mmol/L',0,/^(natrium|sodium|na)\b/i],['Kalium','mmol/L',1,/^(kalium|potassium|k)\b/i],['Klorida','mmol/L',0,/^(klorida|chloride|cl)\b/i]]},
  {iid:'hm',name:'Hematologi',lv:['Rendah','Normal','Tinggi'],note:'Darah kontrol 3 level dari produsen alat. Parameter yang diukur langsung lebih penting daripada indeks hitungan.',items:[
@@ -1091,7 +1093,12 @@ const CATALOG=[
   ['MCV','fL',1,/^mcv\b/i,'Belum ada kriteria CLIA; tetapkan TEa lab.'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
   ['Trombosit','10³/µL',0,/^(trombosit|plt)\b/i],['RDW-CV','%',1,/^rdw/i,'Opsional.'],['MPV','fL',1,/^mpv\b/i,'Opsional.']]},
  {iid:'ko',name:'Koagulasi',lv:['Normal','Abnormal'],note:'Plasma kontrol normal dan abnormal tiap run atau tiap 8 jam.',items:[
-  ['PT','detik',1,/^(pt|protrombin)\b/i,'INR dihitung dari PT dan ISI reagen; cukup QC PT.'],['APTT','detik',1,/^aptt\b/i],['Fibrinogen','mg/dL',0,/^fibrinogen/i],['D-dimer','µg/mL FEU',2,/^d-?dimer/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]}];
+  ['PT','detik',1,/^(pt|protrombin)\b/i,'CLIA: ±15% untuk PT detik maupun INR.'],['APTT','detik',1,/^aptt\b/i],['Fibrinogen','mg/dL',0,/^fibrinogen/i],['D-dimer','µg/mL FEU',2,/^d-?dimer/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
+ {iid:'im',name:'Imunokimia',lv:['Level 1','Level 2','Level 3'],note:'Analyzer imunoasai (CLIA/ECLIA/ELFA). Kontrol imunoasai umumnya 3 level; minimal 2 level tiap hari.',items:[
+  ['Troponin I','ng/mL',3,/^(hs-?)?(troponin i|ctni)\b/i,'Batas ±0,9 ng/mL hanya berlaku untuk satuan ng/mL; hs-troponin (ng/L) memakai 30%.'],['Troponin T','ng/mL',3,/^(hs-?)?(troponin t|ctnt)\b/i],['NT-proBNP','pg/mL',0,/^(nt-?)?(pro ?)?bnp\b/i],
+  ['Ferritin','ng/mL',1,/^(feritin|ferritin)/i],['PSA total','ng/mL',2,/^psa\b/i]]},
+ {iid:'ag',name:'Analisa gas darah',lv:['Level 1','Level 2','Level 3'],note:'Kontrol gas darah 3 level (asidosis, normal, alkalosis) tiap hari pemakaian.',items:[
+  ['pH','',3,/^ph\b/i],['pCO2','mmHg',1,/^pco2\b/i],['pO2','mmHg',1,/^po2\b/i]]}];
 function paramCatalog(){
   const has=re=>state.params.some(p=>re.test(String(p.name||'').trim()));
   modal(`<h3>Pilih parameter dari daftar</h3><p class="mute">Pilih satu pemeriksaan; satuan, alat, dan level kontrol terisi otomatis. Nilai target (rerata dan SD) tetap diisi dari insert kontrol atau dari data lab sendiri.</p>
