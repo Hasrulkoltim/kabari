@@ -793,6 +793,7 @@ const sigCls=s=>s==null?'kosong':s>=6?'terima':s>=4?'waspada':'tolak';
 const sigTxt=s=>s==null?'–':s>=6?'Kelas dunia':s>=5?'Sangat baik':s>=4?'Baik':s>=3?'Cukup':'Kurang';
 const sigRules=s=>s==null?null:s>=6?['1-3s']:s>=5?['1-3s','2-2s','R-4s']:s>=4?['1-3s','2-2s','R-4s','4-1s']:['1-3s','2-2s','R-4s','4-1s','10x'];
 function sigOf(p,month){const cs=cumul(p,monthRows(p,month));const ok=cs.filter(c=>c.sig!=null&&isFinite(c.sig));return{cs,min:ok.length?Math.min(...ok.map(c=>c.sig)):null,n:cs.reduce((a,c)=>Math.max(a,c.n||0),0)}}
+const SIG_N=20,nLo=r=>r.cs.length?Math.min(...r.cs.map(c=>c.n||0)):0;
 function sigmaHTML(month,iid){
   const G=instGroups().filter(g=>!iid||g.i.id===iid);if(!G.length)return '';
   return `<h2 style="margin-top:30px">Kinerja metode per alat (Sigma)</h2><p class="mute" style="margin-top:-4px">Sigma = (TEa − |bias|) ÷ CV, dari run yang tidak ditolak di ${esc(monthLabel(month))}. Bias dihitung terhadap nilai target kontrol. Makin tinggi Sigma, makin sedikit aturan Westgard yang dibutuhkan.</p>`+G.map(g=>{
@@ -804,9 +805,9 @@ function sigmaHTML(month,iid){
     ${rows.map(r=>{const rec=sigRules(r.min),on=[...rulesOn(r.p)].filter(x=>x!=='1-2s'),same=rec&&rec.length===on.length&&rec.every(x=>on.includes(x));
       return r.cs.map((c,i)=>`<tr class="${i===0?'grp':''}">${i===0?`<td rowspan="${r.cs.length}"><b>${esc(r.p.name)}</b>${r.n&&r.n<10?'<br><small class="mute">data &lt; 10, belum stabil</small>':''}</td>`:''}<td>${esc(c.L.name)}</td><td class="n">${c.n||0}</td><td class="n">${esc(f(c.cv,2))}</td><td class="n">${esc(f(c.bias,2))}</td>
       ${i===0?`<td class="n" rowspan="${r.cs.length}">${r.t?`${esc(r.t.txt)}<br><small class="mute">${esc(r.t.src)}</small>`:'<small class="mute">belum diisi</small>'}</td>`:''}<td class="n"><span class="sgv sg-${sigCls(c.sig)}">${c.sig==null?'–':esc(f(c.sig,1))}</span></td>
-      ${i===0?`<td rowspan="${r.cs.length}">${!r.t?'<small class="mute">Isi TEa di menu Parameter</small>':rec?`<b>${esc(sigTxt(r.min))}</b> · ${esc(rec.join(', '))}<br>${same?'<small class="mute">Sudah sesuai aturan yang aktif</small>':`<small class="mute">Aktif: ${esc(on.join(', ')||'–')}</small>${canAdm()?` <button class="btn ghost sm" data-sap="${esc(r.p.id)}">Terapkan</button>`:''}`}`:'<small class="mute">Belum ada data bulan ini</small>'}</td>`:''}</tr>`).join('')}).join('')}</tbody></table></div></section>`}).join('');
+      ${i===0?`<td rowspan="${r.cs.length}">${!r.t?'<small class="mute">Isi TEa di menu Parameter</small>':rec?`<b>${esc(sigTxt(r.min))}</b> · ${esc(rec.join(', '))}<br>${same?'<small class="mute">Sudah sesuai aturan yang aktif</small>':`<small class="mute">Aktif: ${esc(on.join(', ')||'–')}</small>${!canAdm()?'':nLo(r)<SIG_N?`<br><small class="mute">Tombol Terapkan muncul setelah ${SIG_N} data per level (kini ${nLo(r)})</small>`:` <button class="btn ghost sm" data-sap="${esc(r.p.id)}">Terapkan</button>`}`}`:'<small class="mute">Belum ada data bulan ini</small>'}</td>`:''}</tr>`).join('')}).join('')}</tbody></table></div></section>`}).join('');
 }
-function bindSigma(month){$$('[data-sap]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.sap);if(!p)return;const rec=sigRules(sigOf(p,month).min);if(!rec)return;
+function bindSigma(month){$$('[data-sap]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.sap);if(!p)return;const so=sigOf(p,month),rec=sigRules(so.min);if(!rec||nLo(so)<SIG_N)return;
   if(!await ask(`Terapkan aturan untuk ${p.name}?`,`Aturan penolakan menjadi ${rec.join(', ')}. Aturan 1-2s (peringatan) tidak diubah. Berlaku untuk evaluasi hasil berikutnya dan hasil lama dihitung ulang.`,'Terapkan'))return;
   p.rules=Object.fromEntries(RULES.map(R=>[R.id,R.id==='1-2s'?(p.rules?.['1-2s']??R.def):rec.includes(R.id)]));save('Aturan Westgard diperbarui');route()})}
 function logRows(list,showInst){if(!list.length)return '<p class="mute" style="margin:6px 0 0">Belum ada catatan.</p>';
@@ -1146,7 +1147,7 @@ function docsOpen(){
    <li><b>Sigma</b> = (TEa − |bias|) ÷ CV, semua dalam persen. Dihitung per level dari run yang tidak ditolak pada bulan berjalan; perlu cukup data (disarankan ≥ 20).</li>
    <li>Makin tinggi Sigma, makin sedikit aturan yang diperlukan (Westgard Sigma Rules). Saran aplikasi:
     <ul><li>Sigma ≥ 6: 1-3s</li><li>Sigma 5–6: 1-3s, 2-2s, R-4s</li><li>Sigma 4–5: 1-3s, 2-2s, R-4s, 4-1s</li><li>Sigma &lt; 4: semua aturan termasuk 10x, pertimbangkan menambah frekuensi atau level kontrol, dan perbaiki metode.</li></ul></li>
-   <li>Tombol "Terapkan" di Evaluasi PMI mengganti aturan aktif sesuai saran. Aturan 1-2s sebagai peringatan tidak diubah.</li></ul>`)}
+   <li>Tombol "Terapkan" di Evaluasi PMI mengganti aturan aktif sesuai saran. Tombol baru muncul bila setiap level kontrol sudah punya minimal 20 data pada bulan itu, karena CV dan bias dari data sedikit belum bisa dipercaya. Aturan 1-2s sebagai peringatan tidak diubah.</li></ul>`)}
   ${S('tea','Sumber TEa dan hierarki Milan',`<p>Konsensus EFLM Milan (2014) menetapkan tiga model penentuan spesifikasi kinerja analitik, berurutan menurut kekuatan dasarnya:</p>
    <ol><li><b>Dampak klinis</b> (outcome studies), jarang tersedia.</li>
    <li><b>Variasi biologis</b> (database EFLM, biologicalvariation.eu). Dari CVI (variasi dalam individu) dan CVG (antar individu):
