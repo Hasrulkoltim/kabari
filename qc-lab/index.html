@@ -601,7 +601,7 @@ const TEA=[[/^(glukosa|gula darah)/i,{p:8,a:6,u:'mg/dL'}],[/^bun\b/i,{p:9,a:2,u:
  [/^(hemoglobin|hb|hgb)\b/i,{p:4}],[/^(hematokrit|hct)\b/i,{p:4}],[/^(leukosit|wbc)\b/i,{p:10}],[/^(eritrosit|rbc)\b/i,{p:4}],[/^(trombosit|plt)\b/i,{p:25}],
  [/^(pt|protrombin|inr)\b/i,{p:15}],[/^aptt\b/i,{p:15}],[/^fibrinogen/i,{p:20}],
  [/^(feritin|ferritin)/i,{p:20}],[/^(hs-?)?(troponin i|ctni)\b/i,{p:30,a:0.9,u:'ng/mL'}],[/^(hs-?)?(troponin t|ctnt)\b/i,{p:30,a:0.2,u:'ng/mL'}],[/^psa\b/i,{p:20,a:0.2,u:'ng/mL'}],[/^(nt-?)?(pro ?)?bnp\b/i,{p:30}],
- [/^lipase/i,{p:12.9,s:'EFLM BV desirable'}],[/^mcv\b/i,{p:1.7,s:'EFLM BV desirable'}],
+ [/^lipase/i,{p:12.9,s:'EFLM BV desirable'}],[/^mcv\b/i,{p:2.5,s:'EFLM BV minimum'}],
  [/^(co2 total|total co2|co2\b|bikarbonat|hco3)/i,{p:20}],[/^ph\b/i,{a:0.04,u:''}],[/^pco2\b/i,{p:8,a:5,u:'mmHg'}],[/^po2\b/i,{p:15,a:15,u:'mmHg'}]];
 const teaDef=name=>{for(const[re,v]of TEA)if(re.test(String(name||'').trim()))return v;return null};
 const unitEq=(a,b)=>String(a||'').toLowerCase().replace(/\s+/g,'').replace('μ','µ')===String(b||'').toLowerCase().replace(/\s+/g,'');
@@ -917,7 +917,7 @@ const CATALOG=[
   ['Natrium','mmol/L',0,/^(natrium|sodium|na)\b/i],['Kalium','mmol/L',1,/^(kalium|potassium|k)\b/i],['Klorida','mmol/L',0,/^(klorida|chloride|cl)\b/i]]},
  {iid:'hm',name:'Hematologi',lv:['Rendah','Normal','Tinggi'],note:'Darah kontrol 3 level dari produsen alat. Parameter yang diukur langsung lebih penting daripada indeks hitungan.',items:[
   ['Leukosit','10³/µL',2,/^(leukosit|wbc)\b/i],['Eritrosit','10⁶/µL',2,/^(eritrosit|rbc)\b/i],['Hemoglobin','g/dL',1,/^(hemoglobin|hb|hgb)\b/i],['Hematokrit','%',1,/^(hematokrit|hct)\b/i,'Hct atau MCV diukur langsung, yang lain dihitung (tergantung merek alat); QC keduanya.'],
-  ['MCV','fL',1,/^mcv\b/i,'Tidak diatur CLIA; TEa dari variasi biologis EFLM (desirable 1,7%, minimum 2,5%).'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
+  ['MCV','fL',1,/^mcv\b/i,'Tidak diatur CLIA; TEa dari variasi biologis EFLM tingkat minimum 2,5% (desirable 1,7% terlalu ketat untuk presisi alat hematologi umumnya).'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
   ['Trombosit','10³/µL',0,/^(trombosit|plt)\b/i],['RDW-CV','%',1,/^rdw/i,'Opsional.'],['MPV','fL',1,/^mpv\b/i,'Opsional.']]},
  {iid:'ko',name:'Koagulasi',lv:['Normal','Abnormal'],note:'Plasma kontrol normal dan abnormal tiap run atau tiap 8 jam.',items:[
   ['PT','detik',1,/^(pt|protrombin)\b/i,'CLIA: ±15% untuk PT detik maupun INR.'],['APTT','detik',1,/^aptt\b/i],['Fibrinogen','mg/dL',0,/^fibrinogen/i],['D-dimer','µg/mL FEU',2,/^d-?dimer/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
@@ -975,7 +975,7 @@ function docsOpen(){
     <ul><li>CVA yang diizinkan = k × CVI</li><li>Bias yang diizinkan = k/2 × √(CVI² + CVG²)</li><li>TEa = 1,65 × CVA + bias</li><li>k = 0,25 (optimum), 0,5 (desirable), 0,75 (minimum)</li></ul>
     Contoh lipase (CVI 7,6%, CVG 25,2%): desirable 12,9%, minimum 19,3%. MCV (CVI 0,8%, CVG 3,9%): desirable 1,7%, minimum 2,5%. Bila tingkat desirable tidak tercapai oleh alat, lab dapat memakai tingkat minimum dengan alasan tertulis.</li>
    <li><b>State of the art</b> atau regulasi, misalnya kriteria penerimaan CLIA (42 CFR 493.931 dan 493.941, berlaku 11 Juli 2024).</li></ol>
-   <p><b>Bawaan aplikasi</b>: kriteria CLIA untuk analit yang diatur, dan EFLM desirable untuk lipase dan MCV. Kriteria CLIA yang berbentuk "% atau nilai absolut (yang lebih besar)" diubah menjadi persen pada rerata tiap level. Contoh: glukosa 8% atau ±6 mg/dL; pada level 50 mg/dL TEa = 12%. Batas absolut hanya dipakai bila satuan parameter sama dengan satuan kriteria. Mengisi kolom TEa di form parameter akan mengganti nilai bawaan.</p>
+   <p><b>Bawaan aplikasi</b>: kriteria CLIA untuk analit yang diatur, EFLM desirable untuk lipase, dan EFLM minimum untuk MCV (tingkat desirable 1,7% umumnya tidak tercapai oleh presisi alat hematologi). Kriteria CLIA yang berbentuk "% atau nilai absolut (yang lebih besar)" diubah menjadi persen pada rerata tiap level. Contoh: glukosa 8% atau ±6 mg/dL; pada level 50 mg/dL TEa = 12%. Batas absolut hanya dipakai bila satuan parameter sama dengan satuan kriteria. Mengisi kolom TEa di form parameter akan mengganti nilai bawaan.</p>
    <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Alat</th><th>TEa bawaan</th><th>Sumber</th></tr></thead><tbody>${docTEaRows()}</tbody></table></div>`)}
   ${S('param','Pemilihan parameter dan level kontrol',`<ul>
    <li>QC wajib untuk setiap pemeriksaan kuantitatif yang dilaporkan ke pasien, pada setiap alat yang dipakai (ISO 15189:2022 butir 7.3.7).</li>
