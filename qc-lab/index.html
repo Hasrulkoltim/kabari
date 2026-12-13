@@ -247,6 +247,12 @@ input,select,textarea{background:light-dark(rgba(255,255,255,.72),rgba(255,255,2
 .al-s{grid-area:s;display:flex;flex-wrap:wrap;gap:6px;min-height:24px;align-items:center}.al-m{font-size:13px;color:var(--mute)}
 .igl{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 2px 0;padding:0 2px;border:0;background:none;color:var(--ink);font:650 13px/1.3 inherit;cursor:pointer;text-align:left}
 .igl:first-child{margin-top:0}.igl b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}.igl:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.catg{margin-top:16px}.catg h4{margin:0;font-size:16px}.catg h4 small{font-weight:500;color:var(--mute);font-size:12.5px;margin-left:4px}.catn{font-size:13px;margin:2px 0 8px}
+.catl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+@media(max-width:600px){.catl{grid-template-columns:1fr 1fr;gap:6px}.cati{padding:8px 10px}.cati b{font-size:14px}}
+.cati{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border-radius:12px;border:1px solid var(--gbrd);background:var(--glass);color:var(--ink);font:inherit;cursor:pointer}
+.cati:hover:not(:disabled){border-color:var(--pri)}.cati:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.cati b{font-size:14.5px}.cati small{font-size:12px;color:var(--mute)}.cati .catx{font-size:11.5px;line-height:1.35}
+.cati:disabled{opacity:.5;cursor:default}
 .igrid.big{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:0 0 8px}
 .igrid.big .igt{min-height:66px;padding:10px 12px;gap:10px;font-size:14px;text-align:left;cursor:pointer;color:var(--ink)}
 .igrid.big .igt span.igt-t{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:visible;-webkit-line-clamp:unset}
@@ -533,8 +539,8 @@ const curParam=()=>state.params.find(p=>p.id===ui.pid)||state.params[0];
 const pOpts=(sel,all)=>{const o=p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`,G=instGroups();return (all?`<option value="">Semua parameter</option>`:'')+(G.length>1?G.map(g=>`<optgroup label="${esc(instLabel(g.i))}">${g.ps.map(o).join('')}</optgroup>`).join(''):state.params.map(o).join(''))};
 function emptyState(){V.innerHTML=`<div class="empty"><svg width="120" height="70" viewBox="0 0 120 70" aria-hidden="true"><rect x="2" y="2" width="116" height="66" rx="10" fill="none" stroke="currentColor" opacity=".2"/><path d="M10 20h100M10 50h100" stroke="#c98a00" stroke-dasharray="4 4"/><path d="M10 35h100" stroke="currentColor" opacity=".35"/><polyline points="12,36 26,30 40,40 54,33 68,27 82,38 96,31 108,35" fill="none" stroke="#0a6577" stroke-width="3" stroke-linejoin="round"/></svg>
 <h1>Belum ada parameter</h1><p class="lead" style="margin:0 auto 18px">Tambahkan parameter pemeriksaan beserta nilai target kontrol (rata-rata dan SD, atau rentang dari insert kontrol). Setelah itu hasil QC harian bisa diinput dan dievaluasi otomatis dengan aturan Westgard.</p>
-<div class="row" style="justify-content:center"><button class="btn" id="e-add">Tambah parameter</button><button class="btn ghost" id="e-demo">Coba dengan data contoh</button></div></div>`;
-$('#e-add').onclick=()=>paramForm();$('#e-demo').onclick=loadDemo}
+<div class="row" style="justify-content:center"><button class="btn" id="e-cat">Pilih dari daftar</button><button class="btn ghost" id="e-add">Tambah manual</button><button class="btn ghost" id="e-demo">Coba dengan data contoh</button></div></div>`;
+$('#e-add').onclick=()=>paramForm();$('#e-cat').onclick=paramCatalog;$('#e-demo').onclick=loadDemo}
 
 /* ---------- Levey-Jennings chart ---------- */
 function ljSVG(p,L,items,month,W,H,marks=[]){
@@ -565,12 +571,15 @@ function spark(p,ev){
 }
 
 /* ---------- alat laboratorium, catatan alat, sigma ---------- */
-const DEF_INSTS=[{id:'kk',name:'Kimia klinik',model:''},{id:'hm',name:'Hematologi',model:''}];
+const DEF_INSTS=[{id:'kk',name:'Kimia klinik',model:''},{id:'hm',name:'Hematologi',model:''},{id:'el',name:'Elektrolit',model:''}];
 const HEMA=/^(hemoglobin|hb\b|hgb|hematokrit|hct|leukosit|wbc|eritrosit|rbc|trombosit|plt|mcv|mch|mchc|rdw|mpv|pdw|led\b|laju endap|retikulosit|neutrofil|limfosit|monosit|eosinofil|basofil|hitung jenis)/i;
 const isHema=p=>HEMA.test(String(p.name||'').trim())||/hemato/i.test(p.subunit||'');
-function guessModel(id){const c={};for(const p of state.params){const t=String(p.instrument||'').trim();if(!t||(p.inst&&p.inst!==id)||(!p.inst&&(isHema(p)?'hm':'kk')!==id))continue;c[t]=(c[t]||0)+1}let best='',n=0;for(const k in c)if(c[k]>n){best=k;n=c[k]}return best}
+const ELEK=/^(natrium|sodium|na\b|kalium|potassium|k\b|klorida|chloride|cl\b|elektrolit|lithium|li\b|kalsium ion|ion kalsium|ica\b)/i;
+const KOAG=/^(pt\b|protrombin|aptt|inr\b|fibrinogen|d-?dimer|tt\b|thrombin time)/i;
+const defInst=p=>{const n=String(p.name||'').trim();return isHema(p)?'hm':ELEK.test(n)?'el':KOAG.test(n)?'ko':'kk'};
+function guessModel(id){const c={};for(const p of state.params){const t=String(p.instrument||'').trim();if(!t||DEF_INSTS.some(d=>d.name.toLowerCase()===t.toLowerCase())||/^koagulasi$/i.test(t)||(p.inst&&p.inst!==id)||(!p.inst&&defInst(p)!==id))continue;c[t]=(c[t]||0)+1}let best='',n=0;for(const k in c)if(c[k]>n){best=k;n=c[k]}return best}
 const insts=()=>Array.isArray(state.lab.insts)&&state.lab.insts.length?state.lab.insts:DEF_INSTS.map(i=>({...i,model:guessModel(i.id)}));
-function instOf(p){const L=insts();return L.find(i=>i.id===p.inst)||(isHema(p)&&L.find(i=>i.id==='hm'))||L.find(i=>i.id==='kk')||L[0]}
+function instOf(p){const L=insts();return L.find(i=>i.id===p.inst)||L.find(i=>i.id===defInst(p))||L.find(i=>i.id==='kk')||L[0]}
 const instLabel=i=>i?(i.model?`${i.name} · ${i.model}`:i.name):'';
 const instShort=p=>{const i=instOf(p);return i.model||i.name};
 function instGroups(ps=state.params){return insts().map(i=>({i,ps:ps.filter(p=>instOf(p).id===i.id)})).filter(g=>g.ps.length)}
@@ -579,10 +588,23 @@ const LOGK={kal:'Kalibrasi',rgn:'Ganti lot reagen',ktl:'Ganti lot kontrol',prw:'
 const LOGS={kal:'K',rgn:'R',ktl:'C',prw:'P',prb:'X',lain:'•'};
 const logs=()=>state.logs||(state.logs=[]);
 function logsOf(p,month){const iid=instOf(p).id;return logs().filter(l=>l.iid===iid&&(!l.pid||l.pid===p.id)&&(!month||String(l.date).startsWith(month))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
-/* TEa bawaan: batas penerimaan CLIA 2024 (dalam %), dipakai bila TEa parameter dikosongkan */
-const TEA=[[/^(glukosa|gula darah)/i,8],[/^(ureum|bun)\b/i,9],[/^kreatinin/i,10],[/^asam urat/i,10],[/^kolesterol( total)?\b/i,10],[/^hdl/i,20],[/^ldl/i,20],[/^trigliserida/i,15],[/^(sgot|ast)\b/i,15],[/^(sgpt|alt)\b/i,15],[/^(alkali fosfatase|alp)\b/i,20],[/^(gamma ?gt|ggt)/i,15],[/^bilirubin total/i,20],[/^protein total/i,8],[/^albumin/i,8],[/^hba1c/i,8],[/^ldh\b/i,15],[/^amilase/i,20],[/^(ck|cpk)\b/i,20],[/^(hemoglobin|hb|hgb)\b/i,4],[/^(hematokrit|hct)\b/i,4],[/^(leukosit|wbc)\b/i,10],[/^(eritrosit|rbc)\b/i,4],[/^(trombosit|plt)\b/i,25],[/^(pt|protrombin)\b/i,15],[/^aptt\b/i,15],[/^fibrinogen/i,20]];
+/* TEa bawaan: kriteria penerimaan CLIA 2024. p = persen, a = batas absolut (berlaku yang lebih besar), u = satuan untuk batas absolut */
+const TEA=[[/^(glukosa|gula darah)/i,{p:8,a:6,u:'mg/dL'}],[/^bun\b/i,{p:9,a:2,u:'mg/dL'}],[/^ureum\b/i,{p:9,a:4.3,u:'mg/dL'}],[/^kreatinin/i,{p:10,a:0.2,u:'mg/dL'}],[/^asam urat/i,{p:10}],
+ [/^kolesterol( total)?\b/i,{p:10}],[/^hdl/i,{p:20,a:6,u:'mg/dL'}],[/^ldl/i,{p:20}],[/^trigliserida/i,{p:15}],[/^(sgot|ast)\b/i,{p:15,a:6,u:'U/L'}],[/^(sgpt|alt)\b/i,{p:15,a:6,u:'U/L'}],
+ [/^(alkali fosfatase|alp)\b/i,{p:20}],[/^(gamma ?-?gt|ggt)/i,{p:15,a:5,u:'U/L'}],[/^bilirubin total/i,{p:20,a:0.4,u:'mg/dL'}],[/^protein total/i,{p:8}],[/^albumin/i,{p:8}],[/^hba1c/i,{p:8}],
+ [/^ldh\b/i,{p:15}],[/^amilase/i,{p:20}],[/^ck-?mb\b/i,{p:25,a:3,u:'ng/mL'}],[/^(ck|cpk)\b(?!-?mb)/i,{p:20}],[/^(kalsium|calcium)( total)?$/i,{a:1,u:'mg/dL'}],[/^(fosfor|fosfat)/i,{p:10,a:0.3,u:'mg/dL'}],
+ [/^magnesium/i,{p:15}],[/^(besi|fe\b|iron)/i,{p:15}],[/^tibc\b/i,{p:20}],
+ [/^(natrium|sodium|na)\b/i,{a:4,u:'mmol/L'}],[/^(kalium|potassium|k)\b/i,{a:0.3,u:'mmol/L'}],[/^(klorida|chloride|cl)\b/i,{p:5}],
+ [/^(hemoglobin|hb|hgb)\b/i,{p:4}],[/^(hematokrit|hct)\b/i,{p:4}],[/^(leukosit|wbc)\b/i,{p:10}],[/^(eritrosit|rbc)\b/i,{p:4}],[/^(trombosit|plt)\b/i,{p:25}],
+ [/^(pt|protrombin)\b/i,{p:15}],[/^aptt\b/i,{p:15}],[/^fibrinogen/i,{p:20}]];
 const teaDef=name=>{for(const[re,v]of TEA)if(re.test(String(name||'').trim()))return v;return null};
-function teaOf(p){if(p.tea>0)return{v:p.tea,src:'ditetapkan lab'};const v=teaDef(p.name);return v?{v,src:'CLIA 2024'}:null}
+const unitEq=(a,b)=>String(a||'').toLowerCase().replace(/\s+/g,'').replace('μ','µ')===String(b||'').toLowerCase().replace(/\s+/g,'');
+const teaTxt=(d,unit)=>{const ab=d.a!=null&&unitEq(unit,d.u)?`±${f(d.a,Number.isInteger(d.a)?0:1)} ${d.u}`:'';return d.p!=null&&ab?`${f(d.p,0)}% atau ${ab}`:d.p!=null?`${f(d.p,0)}%`:ab||''};
+/* TEa dalam % pada kadar level L: CLIA memakai yang lebih besar antara batas % dan batas absolut */
+function teaOf(p,L){if(p.tea>0)return{v:p.tea,src:'ditetapkan lab',txt:f(p.tea,1).replace(/,0$/,'')+'%'};const d=teaDef(p.name);if(!d)return null;
+  const ab=d.a!=null&&unitEq(p.unit,d.u),txt=teaTxt(d,p.unit);if(!txt)return null;const at=m=>ab&&m>0?d.a/m*100:null;
+  const v=L?Math.max(d.p||0,at(L.mean)||0)||null:(d.p!=null?d.p:at(p.levels?.[0]?.mean));return{v,src:'CLIA 2024',txt}}
+const teaHint=(name,unit)=>{const d=teaDef(name);const t=d&&teaTxt(d,unit||(d.u||''));return t?`kosongkan = ${t} (CLIA 2024)`:'untuk Sigma'};
 const sigCls=s=>s==null?'kosong':s>=6?'terima':s>=4?'waspada':'tolak';
 const sigTxt=s=>s==null?'–':s>=6?'Kelas dunia':s>=5?'Sangat baik':s>=4?'Baik':s>=3?'Cukup':'Kurang';
 const sigRules=s=>s==null?null:s>=6?['1-3s']:s>=5?['1-3s','2-2s','R-4s']:s>=4?['1-3s','2-2s','R-4s','4-1s']:['1-3s','2-2s','R-4s','4-1s','10x'];
@@ -594,10 +616,10 @@ function sigmaHTML(month,iid){
     const cnt=k=>rows.filter(r=>r.min!=null&&sigCls(r.min)===k).length;
     return `<section class="card sgc"><header class="sgh"><div><h3>${esc(g.i.name)}</h3><small>${esc(g.i.model||'Merek/tipe alat belum diisi')} · ${g.ps.length} parameter</small></div><div class="sga sg-${sigCls(avg)}"><b>${avg==null?'–':esc(f(avg,1))}</b><span>rata-rata Sigma</span></div></header>
     <p class="sgk"><span><i class="sgd sg-terima"></i>${cnt('terima')} ≥ 6</span><span><i class="sgd sg-waspada"></i>${cnt('waspada')} 4–6</span><span><i class="sgd sg-tolak"></i>${cnt('tolak')} &lt; 4</span></p>
-    <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol</th><th class="n">n</th><th class="n">CV (%)</th><th class="n">Bias (%)</th><th class="n">TEa (%)</th><th class="n">Sigma</th><th>Aturan Westgard yang disarankan</th></tr></thead><tbody>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Kontrol</th><th class="n">n</th><th class="n">CV (%)</th><th class="n">Bias (%)</th><th class="n">TEa</th><th class="n">Sigma</th><th>Aturan Westgard yang disarankan</th></tr></thead><tbody>
     ${rows.map(r=>{const rec=sigRules(r.min),on=[...rulesOn(r.p)].filter(x=>x!=='1-2s'),same=rec&&rec.length===on.length&&rec.every(x=>on.includes(x));
       return r.cs.map((c,i)=>`<tr class="${i===0?'grp':''}">${i===0?`<td rowspan="${r.cs.length}"><b>${esc(r.p.name)}</b>${r.n&&r.n<10?'<br><small class="mute">data &lt; 10, belum stabil</small>':''}</td>`:''}<td>${esc(c.L.name)}</td><td class="n">${c.n||0}</td><td class="n">${esc(f(c.cv,2))}</td><td class="n">${esc(f(c.bias,2))}</td>
-      ${i===0?`<td class="n" rowspan="${r.cs.length}">${r.t?`${esc(f(r.t.v,0))}<br><small class="mute">${esc(r.t.src)}</small>`:'<small class="mute">belum diisi</small>'}</td>`:''}<td class="n"><span class="sgv sg-${sigCls(c.sig)}">${c.sig==null?'–':esc(f(c.sig,1))}</span></td>
+      ${i===0?`<td class="n" rowspan="${r.cs.length}">${r.t?`${esc(r.t.txt)}<br><small class="mute">${esc(r.t.src)}</small>`:'<small class="mute">belum diisi</small>'}</td>`:''}<td class="n"><span class="sgv sg-${sigCls(c.sig)}">${c.sig==null?'–':esc(f(c.sig,1))}</span></td>
       ${i===0?`<td rowspan="${r.cs.length}">${!r.t?'<small class="mute">Isi TEa di menu Parameter</small>':rec?`<b>${esc(sigTxt(r.min))}</b> · ${esc(rec.join(', '))}<br>${same?'<small class="mute">Sudah sesuai aturan yang aktif</small>':`<small class="mute">Aktif: ${esc(on.join(', ')||'–')}</small>${canAdm()?` <button class="btn ghost sm" data-sap="${esc(r.p.id)}">Terapkan</button>`:''}`}`:'<small class="mute">Belum ada data bulan ini</small>'}</td>`:''}</tr>`).join('')}).join('')}</tbody></table></div></section>`}).join('');
 }
 function bindSigma(month){$$('[data-sap]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.sap);if(!p)return;const rec=sigRules(sigOf(p,month).min);if(!rec)return;
@@ -636,10 +658,10 @@ async function instDel(id){const I=insts(),i=I.find(x=>x.id===id);if(!i||I.lengt
 function alatCard(){const I=insts(),adm=canAdm();
   return `<div class="card" id="alat-card"><h3>Alat laboratorium</h3><p class="mute">Parameter dikelompokkan per alat di Beranda, Input, Grafik, dan Evaluasi. Atur alat tiap parameter di menu Parameter.</p>
   <div class="alist">${I.map(i=>{const n=state.params.filter(p=>instOf(p).id===i.id).length;return `<div class="arow"><div><b>${esc(i.name)}</b><small>${esc(i.model||'Merek/tipe belum diisi')}${i.sn?' · SN '+esc(i.sn):''} · ${n} parameter</small></div>${adm?`<div class="row"><button class="btn ghost sm" data-aed="${esc(i.id)}">Ubah</button>${I.length>1?`<button class="icon" data-arm="${esc(i.id)}" title="Hapus alat">×</button>`:''}</div>`:''}</div>`}).join('')}</div>
-  ${adm?'<button class="btn ghost sm" id="a-add" style="margin-top:10px">+ Tambah alat</button>':''}
+  ${adm?`<div class="row" style="margin-top:10px"><button class="btn ghost sm" id="a-add">+ Tambah alat</button>${I.some(i=>i.id==='el'||/elektrolit/i.test(i.name))?'':'<button class="btn ghost sm" id="a-el">+ Alat Elektrolit</button>'}</div>`:''}
   <h3 style="margin-top:22px">Catatan alat</h3><p class="mute">Kalibrasi, ganti lot reagen atau kontrol, perawatan, dan kerusakan. Tampil sebagai garis penanda di grafik Levey-Jennings.</p>
   <button class="btn" id="l-add">Catat kejadian alat</button>${logRows([...logs()].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,8),true)}</div>`}
-function bindAlat(){$('#a-add')&&($('#a-add').onclick=()=>instForm());$$('[data-aed]',V).forEach(b=>b.onclick=()=>instForm(b.dataset.aed));$$('[data-arm]',V).forEach(b=>b.onclick=()=>instDel(b.dataset.arm));$('#l-add')&&($('#l-add').onclick=()=>logForm());bindLogs()}
+function bindAlat(){$('#a-add')&&($('#a-add').onclick=()=>instForm());$('#a-el')&&($('#a-el').onclick=()=>{const I=insts().map(i=>({...i}));I.push({id:I.some(i=>i.id==='el')?uid():'el',name:'Elektrolit',model:''});state.lab.insts=I;save('Alat Elektrolit ditambahkan');route()});$$('[data-aed]',V).forEach(b=>b.onclick=()=>instForm(b.dataset.aed));$$('[data-arm]',V).forEach(b=>b.onclick=()=>instDel(b.dataset.arm));$('#l-add')&&($('#l-add').onclick=()=>logForm());bindLogs()}
 /* ---------- views ---------- */
 function vBeranda(){
   if(!state.params.length)return emptyState();
@@ -769,7 +791,7 @@ function vInput(){
 }
 
 function monthRows(p,month){return [...evalParam(p).values()].filter(e=>e.r.date.startsWith(month))}
-function cumul(p,rows){return p.levels.map(L=>{const a=rows.filter(e=>e.status!=='tolak').map(e=>e.pts.find(x=>x.lid===L.id)?.v).filter(v=>v!=null);const s=stats(a);const bias=s.n&&L.mean?(s.m-L.mean)/L.mean*100:null;const te=teaOf(p)?.v,sig=te&&s.cv?(te-Math.abs(bias||0))/s.cv:null;return{L,...s,bias,sig}})}
+function cumul(p,rows){return p.levels.map(L=>{const a=rows.filter(e=>e.status!=='tolak').map(e=>e.pts.find(x=>x.lid===L.id)?.v).filter(v=>v!=null);const s=stats(a);const bias=s.n&&L.mean?(s.m-L.mean)/L.mean*100:null;const te=teaOf(p,L)?.v,sig=te&&s.cv?(te-Math.abs(bias||0))/s.cv:null;return{L,...s,bias,sig,tea:te}})}
 function vGrafik(){
   const p=curParam();if(!p)return emptyState();ui.pid=p.id;
   const rows=monthRows(p,ui.month),d=dp(p),cs=cumul(p,rows),analysts=[...new Set(rows.map(e=>e.r.analyst).filter(Boolean))].join(', ');
@@ -785,8 +807,8 @@ function vGrafik(){
   <div class="scroll"><table class="tbl"><thead><tr><th>Tgl</th><th class="n">Run</th>${p.levels.map(L=>`<th class="n">${esc(L.name)}</th>`).join('')}<th>Status</th><th>Masalah</th><th>Koreksi / tindakan</th><th>Analis</th><th></th></tr></thead>
   <tbody>${rows.map(e=>`<tr><td style="white-space:nowrap">${esc(dateLabel(e.r.date))}</td><td class="n">${e.r.run}</td>${p.levels.map(L=>{const x=e.pts.find(q=>q.lid===L.id);return `<td class="n">${x?`${esc(f(x.v,d))}<br><span class="z ${zcls(x.z)}">${esc(fz(x.z))}</span>`:'–'}</td>`}).join('')}
   <td>${chip(e.status)}</td><td><small>${e.hit.length?esc(e.hit.join(', '))+' · '+esc(errTypes(e.hit)):'–'}</small></td><td>${e.status==='terima'&&!e.r.action?'<small class="mute">–</small>':`<input class="act" data-live data-rid="${esc(e.r.id)}" value="${esc(e.r.action||'')}" placeholder="${e.status==='terima'?'':'Tulis tindakan koreksi'}">`}</td><td><small>${esc(e.r.analyst||'')}</small></td><td><button class="icon" title="Hapus run ini" data-del="${esc(e.r.id)}">×</button></td></tr>`).join('')}</tbody>
-  <tfoot>${[['Kumulasi n',c=>String(c.n||0)],['X (rata-rata)',c=>f(c.m,d+1)],['SD',c=>f(c.sd,d+1)],['CV (%)',c=>f(c.cv,2)],['Bias thd target (%)',c=>f(c.bias,2)]].concat(teaOf(p)?[['Sigma (TEa '+f(teaOf(p).v,0)+'%)',c=>f(c.sig,2)]]:[]).map(([lab,fn])=>`<tr><td colspan="2"><b>${esc(lab)}</b></td>${cs.map(c=>`<td class="n">${esc(fn(c))}</td>`).join('')}<td colspan="5"></td></tr>`).join('')}</tfoot></table></div>
-  <p class="mute" style="font-size:14px;margin-top:8px">Kumulasi dihitung dari run yang tidak ditolak pada bulan ini.${teaOf(p)?` TEa ${esc(f(teaOf(p).v,0))}% (${esc(teaOf(p).src)}).`:''}</p>
+  <tfoot>${[['Kumulasi n',c=>String(c.n||0)],['X (rata-rata)',c=>f(c.m,d+1)],['SD',c=>f(c.sd,d+1)],['CV (%)',c=>f(c.cv,2)],['Bias thd target (%)',c=>f(c.bias,2)]].concat(teaOf(p)?[['TEa pada kadar ini (%)',c=>f(c.tea,1)],['Sigma',c=>f(c.sig,2)]]:[]).map(([lab,fn])=>`<tr><td colspan="2"><b>${esc(lab)}</b></td>${cs.map(c=>`<td class="n">${esc(fn(c))}</td>`).join('')}<td colspan="5"></td></tr>`).join('')}</tfoot></table></div>
+  <p class="mute" style="font-size:14px;margin-top:8px">Kumulasi dihitung dari run yang tidak ditolak pada bulan ini.${teaOf(p)?` TEa ${esc(teaOf(p).txt)} (${esc(teaOf(p).src)})${teaOf(p).txt.includes('atau')||!teaOf(p).txt.includes('%')?', dihitung sebagai persen pada rerata tiap level':''}.`:''}</p>
   <div class="row" style="justify-content:space-between;align-items:center;margin-top:26px"><h2 style="margin:0">Catatan alat · ${esc(instLabel(instOf(p)))}</h2><button class="btn ghost sm" id="g-log">+ Catat kejadian alat</button></div>${logRows(logsOf(p,ui.month))}`;
   $('#g-p').onchange=e=>{ui.pid=e.target.value;keepUI();vGrafik()};
   $('#g-m').onchange=e=>{if(e.target.value){ui.month=e.target.value;keepUI();vGrafik()}};
@@ -824,26 +846,28 @@ function vEvaluasi(){
 }
 
 function vParameter(){
-  V.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Parameter &amp; nilai target</h1><button class="btn" id="p-add">Tambah parameter</button></div>
+  V.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1 style="margin:0">Parameter &amp; nilai target</h1><div class="row"><button class="btn ghost" id="p-cat">Pilih dari daftar</button><button class="btn" id="p-add">Tambah parameter</button></div></div>
   <p class="lead" style="margin-top:8px">Atur nilai target tiap level kontrol: rata-rata dan SD, atau rentang dari insert kontrol. Perubahan target hanya berlaku untuk hasil baru; hasil lama tetap dievaluasi dengan target saat diinput.</p>
   ${state.params.length?'':'<div class="card">Belum ada parameter. <button class="btn ghost sm" id="p-demo">Muat data contoh</button></div>'}
   ${instGroups().map(g=>`<h2 class="pgh">${esc(instLabel(g.i))} <small>${g.ps.length} parameter</small></h2><div class="grid" style="margin-top:10px">${g.ps.map(p=>{const d=dp(p);const on=[...rulesOn(p)];return `<div class="card"><div class="row" style="justify-content:space-between;align-items:start"><div><h3 style="margin:0">${esc(p.name)}</h3><small>${esc([p.subunit,p.unit,p.method].filter(Boolean).join(' · '))}</small></div><div class="row"><button class="btn ghost sm" data-ed="${esc(p.id)}">Ubah</button><button class="icon" data-rm="${esc(p.id)}" title="Hapus parameter">×</button></div></div>
   <table class="tbl" style="margin-top:8px"><tbody>${p.levels.map(L=>`<tr><td>${esc(L.name)}<br><small>lot ${esc(L.lot||'–')}</small></td><td class="n">${esc(f(L.mean,d))} ± ${esc(f(L.sd,d+1))}<br><small>${esc(f(L.mean-2*L.sd,d))} – ${esc(f(L.mean+2*L.sd,d))}</small></td></tr>`).join('')}</tbody></table>
-  <p class="rules" style="margin:8px 0 0">Aturan: ${esc(on.join(', '))}${teaOf(p)?' · TEa '+esc(f(teaOf(p).v,1))+'%'+(p.tea>0?'':' (CLIA 2024)'):''}</p></div>`}).join('')}</div>`).join('')}`;
-  $('#p-add').onclick=()=>paramForm();$('#p-demo')&&($('#p-demo').onclick=loadDemo);
+  <p class="rules" style="margin:8px 0 0">Aturan: ${esc(on.join(', '))}${teaOf(p)?' · TEa '+esc(teaOf(p).txt)+(p.tea>0?'':' (CLIA 2024)'):''}</p></div>`}).join('')}</div>`).join('')}`;
+  $('#p-add').onclick=()=>paramForm();$('#p-cat').onclick=paramCatalog;$('#p-demo')&&($('#p-demo').onclick=loadDemo);
   $$('[data-ed]',V).forEach(b=>b.onclick=()=>paramForm(state.params.find(p=>p.id===b.dataset.ed)));
   $$('[data-rm]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.rm);const n=state.results.filter(r=>r.pid===p.id).length;if(await ask(`Hapus ${p.name}?`,`Parameter dan ${n} hasil QC-nya akan dihapus permanen. Unduh cadangan dulu bila ragu.`,'Hapus',true)){state.params=state.params.filter(x=>x!==p);state.results=state.results.filter(r=>r.pid!==p.id);save('Parameter dihapus');vParameter()}});
 }
 function calcLevel(L){const a=num(L.a),b=num(L.b);if(a==null||b==null)return{mean:null,sd:null};if(L.mode==='sd')return{mean:a,sd:b};const k=L.mode==='r3'?6:4;return{mean:(a+b)/2,sd:Math.abs(b-a)/k}}
-function paramForm(orig){
+function paramForm(orig,pre){
   const P=orig?JSON.parse(JSON.stringify(orig)):{id:uid(),name:'',unit:'',method:'',instrument:'',subunit:'',dec:2,tea:null,rules:{},levels:[{id:uid(),name:'Normal',lot:'',exp:'',mode:'sd',a:'',b:''},{id:uid(),name:'Patologis',lot:'',exp:'',mode:'sd',a:'',b:''}]};
+  if(!orig&&pre){P.name=pre.n;P.unit=pre.u;P.dec=pre.d;P.inst=pre.iid;P.levels=pre.lv.map(n=>({id:uid(),name:n,lot:'',exp:'',mode:'sd',a:'',b:''}))}
+  const IL=insts(),extra=pre&&!IL.some(i=>i.id===pre.iid)?[{id:pre.iid,name:pre.iname,model:''}]:[],selI=extra.length?pre.iid:instOf(P).id;
   P.levels.forEach(L=>{if(!L.mode){L.mode='sd';L.a=L.mean;L.b=L.sd}});
   const lab={sd:['Rata-rata (X)','SD'],r2:['Batas bawah','Batas atas'],r3:['Batas bawah','Batas atas']};
   const lvlHTML=()=>P.levels.map((L,i)=>{const c=calcLevel(L);return `<div class="lvl" data-i="${i}"><label>Level kontrol<input data-k="name" value="${esc(L.name)}" list="lvnames"></label><label>No. lot<input data-k="lot" value="${esc(L.lot||'')}"></label><label>Kedaluwarsa<input type="date" data-k="exp" value="${esc(L.exp||'')}"></label>
   <label>Cara input<select data-k="mode"><option value="sd" ${L.mode==='sd'?'selected':''}>Rata-rata &amp; SD</option><option value="r2" ${L.mode==='r2'?'selected':''}>Rentang = X ± 2SD</option><option value="r3" ${L.mode==='r3'?'selected':''}>Rentang = X ± 3SD</option></select></label>
   <label>${lab[L.mode][0]}<input data-k="a" inputmode="decimal" value="${esc(L.a==null?'':String(L.a).replace('.',','))}"></label><label>${lab[L.mode][1]}<input data-k="b" inputmode="decimal" value="${esc(L.b==null?'':String(L.b).replace('.',','))}"></label>
   <div class="calc"><span data-calc>${c.sd>0?`X = ${esc(f(c.mean,3))}, SD = ${esc(f(c.sd,3))} · batas 2SD ${esc(f(c.mean-2*c.sd,2))} – ${esc(f(c.mean+2*c.sd,2))}`:'Isi nilai target'}</span><span class="row">${orig?`<button type="button" class="btn ghost sm" data-from="${i}">Hitung dari data lot ini</button>`:''}${P.levels.length>1?`<button type="button" class="btn ghost sm" data-rml="${i}">Hapus level</button>`:''}</span></div></div>`}).join('');
-  modal(`<h3>${orig?'Ubah':'Tambah'} parameter</h3><form id="pf"><div class="fgrid"><label>Nama pemeriksaan<input name="name" required value="${esc(P.name)}" list="pnames" autofocus></label><label>Satuan<input name="unit" value="${esc(P.unit)}"></label><label>Metode<input name="method" value="${esc(P.method)}"></label><label>Alat<select name="inst">${insts().map(i=>`<option value="${esc(i.id)}" ${instOf(P).id===i.id?'selected':''}>${esc(instLabel(i))}</option>`).join('')}</select></label><label>Sub unit<input name="subunit" value="${esc(P.subunit)}" list="subs"></label><label>Jumlah desimal<select name="dec">${[0,1,2,3].map(n=>`<option ${dp(P)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>TEa (%) <small id="tea-h">${teaDef(P.name)?`kosongkan = ${teaDef(P.name)}% (CLIA 2024)`:'untuk Sigma'}</small><input name="tea" inputmode="decimal" value="${P.tea==null?'':esc(String(P.tea).replace('.',','))}" placeholder="${teaDef(P.name)?esc(String(teaDef(P.name))):''}"></label></div>
+  modal(`<h3>${orig?'Ubah':'Tambah'} parameter</h3><form id="pf"><div class="fgrid"><label>Nama pemeriksaan<input name="name" required value="${esc(P.name)}" list="pnames" autofocus></label><label>Satuan<input name="unit" value="${esc(P.unit)}"></label><label>Metode<input name="method" value="${esc(P.method)}"></label><label>Alat<select name="inst">${[...IL,...extra].map(i=>`<option value="${esc(i.id)}" ${selI===i.id?'selected':''}>${esc(instLabel(i))}${extra.includes(i)?' (alat baru)':''}</option>`).join('')}</select></label><label>Sub unit<input name="subunit" value="${esc(P.subunit)}" list="subs"></label><label>Jumlah desimal<select name="dec">${[0,1,2,3].map(n=>`<option ${dp(P)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>TEa (%) <small id="tea-h">${esc(teaHint(P.name,P.unit))}</small><input name="tea" inputmode="decimal" value="${P.tea==null?'':esc(String(P.tea).replace('.',','))}" placeholder="${teaDef(P.name)?.p!=null?esc(String(teaDef(P.name).p)):''}"></label></div>
   <datalist id="pnames">${Object.keys(PRESET).map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="subs">${SUBUNIT.map(k=>`<option value="${esc(k)}">`).join('')}</datalist><datalist id="lvnames"><option value="Normal"><option value="Patologis"><option value="Level 1"><option value="Level 2"><option value="Level 3"><option value="Rendah"><option value="Tinggi"></datalist>
   <h2 style="font-size:18px">Level kontrol</h2><div id="lvls">${lvlHTML()}</div><button type="button" class="btn ghost sm" id="addlv">+ Tambah level</button>
   ${orig?'<label style="flex-direction:row;gap:8px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="retro" style="min-height:auto;width:18px;height:18px"> Terapkan target baru juga ke hasil yang sudah tercatat (lot sama)</label>':''}
@@ -851,7 +875,8 @@ function paramForm(orig){
   <div class="row end" style="margin-top:18px"><button type="button" class="btn ghost" id="pf-x">Batal</button><button class="btn">Simpan parameter</button></div></form>`,d=>{
     const lv=$('#lvls',d);
     const rd=()=>{lv.innerHTML=lvlHTML()};
-    d.querySelector('[name=name]').addEventListener('change',e=>{const u=d.querySelector('[name=unit]');if(!u.value&&PRESET[e.target.value]!=null)u.value=PRESET[e.target.value];const td=teaDef(e.target.value),te=d.querySelector('[name=tea]');te.placeholder=td?String(td):'';$('#tea-h',d).textContent=td?`kosongkan = ${td}% (CLIA 2024)`:'untuk Sigma';if(!orig&&HEMA.test(e.target.value)){const h=d.querySelector('[name=inst] option[value="hm"]');if(h)h.selected=true}});
+    d.querySelector('[name=name]').addEventListener('change',e=>{const u=d.querySelector('[name=unit]');if(!u.value&&PRESET[e.target.value]!=null)u.value=PRESET[e.target.value];const td=teaDef(e.target.value),te=d.querySelector('[name=tea]');te.placeholder=td?.p!=null?String(td.p):'';$('#tea-h',d).textContent=teaHint(e.target.value,u.value);if(!orig){const di=defInst({name:e.target.value}),h=d.querySelector(`[name=inst] option[value="${di}"]`);if(h)h.selected=true}});
+    d.querySelector('[name=unit]').addEventListener('change',e=>{$('#tea-h',d).textContent=teaHint(d.querySelector('[name=name]').value,e.target.value)});
     lv.addEventListener('input',e=>{const box=e.target.closest('.lvl');if(!box)return;const L=P.levels[+box.dataset.i];L[e.target.dataset.k]=e.target.value;if(e.target.dataset.k==='mode'){rd();return}const c=calcLevel(L);box.querySelector('[data-calc]').textContent=c.sd>0?`X = ${f(c.mean,3)}, SD = ${f(c.sd,3)} · batas 2SD ${f(c.mean-2*c.sd,2)} – ${f(c.mean+2*c.sd,2)}`:'Isi nilai target'});
     lv.addEventListener('change',e=>{if(e.target.dataset.k==='mode'){P.levels[+e.target.closest('.lvl').dataset.i].mode=e.target.value;rd()}});
     lv.addEventListener('click',e=>{const r=e.target.closest('[data-rml]');if(r){P.levels.splice(+r.dataset.rml,1);rd();return}
@@ -860,17 +885,44 @@ function paramForm(orig){
     $('#addlv',d).onclick=()=>{P.levels.push({id:uid(),name:'Level '+(P.levels.length+1),lot:'',exp:'',mode:'sd',a:'',b:''});rd()};
     $('#pf-x',d).onclick=closeModal;
     $('#pf',d).onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);
-      for(const k of ['name','unit','method','subunit'])P[k]=String(fd.get(k)||'').trim();P.inst=String(fd.get('inst')||'');{const it=insts().find(i=>i.id===P.inst);P.instrument=it?(it.model||it.name):''}P.dec=+fd.get('dec');P.tea=num(fd.get('tea'));
+      for(const k of ['name','unit','method','subunit'])P[k]=String(fd.get(k)||'').trim();P.inst=String(fd.get('inst')||'');const newI=extra.find(i=>i.id===P.inst&&!insts().some(x=>x.id===i.id));{const it=[...insts(),...extra].find(i=>i.id===P.inst);P.instrument=it?(it.model||it.name):''}P.dec=+fd.get('dec');P.tea=num(fd.get('tea'));
       if(!P.name){toast('Nama pemeriksaan wajib diisi');return}
       for(const L of P.levels){const c=calcLevel(L);if(!L.name.trim()){toast('Nama level wajib diisi');return}if(!(c.sd>0)){toast(`Nilai target level "${L.name}" belum valid (SD harus > 0)`);return}L.name=L.name.trim();L.mean=c.mean;L.sd=c.sd;L.a=num(L.a);L.b=num(L.b)}
       P.rules=Object.fromEntries($$('[data-rule]',d).map(c=>[c.dataset.rule,c.checked]));
       if(!await ask(orig?'Simpan perubahan parameter?':'Tambah parameter baru?',`${P.name} · ${P.levels.length} level kontrol${orig&&$('#retro',d)?.checked?' · nilai target baru juga diterapkan ke hasil lama lot yang sama':''}.`,'Simpan'))return;
       if(orig&&$('#retro',d)?.checked){for(const r of state.results)if(r.pid===P.id&&r.t)for(const L of P.levels)if(r.t[L.id]&&r.t[L.id].lot===L.lot)r.t[L.id]={m:L.mean,s:L.sd,lot:L.lot}}
+      if(newI)state.lab.insts=[...insts().map(i=>({...i})),{...newI}];
       const i=state.params.findIndex(x=>x.id===P.id);if(i>=0)state.params[i]=P;else state.params.push(P);
       closeModal();save('Parameter tersimpan');route()};
   });
 }
 
+/* Katalog parameter QC per alat: nama, satuan, desimal, pola nama yang sudah ada, catatan */
+const CATALOG=[
+ {iid:'kk',name:'Kimia klinik',lv:['Normal','Patologis'],note:'Serum kontrol multianalit, minimal 2 level (normal dan patologis) tiap run.',items:[
+  ['Glukosa','mg/dL',0,/^(glukosa|gula darah)/i],['Ureum','mg/dL',0,/^(ureum|urea)\b/i,'BUN = ureum ÷ 2,14; cukup QC salah satu.'],['Kreatinin','mg/dL',2,/^kreatinin/i],['Asam urat','mg/dL',1,/^asam urat/i],
+  ['Kolesterol total','mg/dL',0,/^kolesterol( total)?$/i],['HDL kolesterol','mg/dL',0,/^hdl/i],['LDL kolesterol','mg/dL',0,/^ldl/i,'Hanya bila LDL diukur langsung (direk). LDL hitungan Friedewald tidak di-QC.'],['Trigliserida','mg/dL',0,/^trigliserida/i],
+  ['SGOT (AST)','U/L',0,/^(sgot|ast)\b/i],['SGPT (ALT)','U/L',0,/^(sgpt|alt)\b/i],['Gamma GT','U/L',0,/^(gamma ?-?gt|ggt)/i],['Alkali fosfatase','U/L',0,/^(alkali fosfatase|alp)\b/i],
+  ['Bilirubin total','mg/dL',2,/^bilirubin total/i],['Bilirubin direk','mg/dL',2,/^bilirubin direk/i],['Protein total','g/dL',1,/^protein total/i,'Globulin = protein total − albumin; globulin tidak di-QC.'],['Albumin','g/dL',1,/^albumin/i],
+  ['LDH','U/L',0,/^ldh\b/i],['CK','U/L',0,/^(ck|cpk)\b(?!-?mb)/i],['CK-MB','U/L',0,/^ck-?mb/i,'U/L untuk metode imunoinhibisi. Ganti satuan ke ng/mL bila metode massa.'],['Amilase','U/L',0,/^amilase/i],['Lipase','U/L',0,/^lipase/i,'Belum ada kriteria CLIA; tetapkan TEa lab (misalnya dari variasi biologis).'],
+  ['Kalsium','mg/dL',1,/^(kalsium|calcium)( total)?$/i,'Kalsium total. Kalsium ion diperiksa di alat elektrolit atau gas darah.'],['Fosfor','mg/dL',1,/^(fosfor|fosfat)/i,'Fosfat anorganik.'],['Magnesium','mg/dL',1,/^magnesium/i],
+  ['Besi (Fe serum)','µg/dL',0,/^(besi|fe\b|iron)/i],['TIBC','µg/dL',0,/^tibc\b/i],['HbA1c','%',1,/^hba1c/i,'Bila memakai alat tersendiri (HPLC/POCT), pilih atau buat alatnya di form.'],['CRP kuantitatif','mg/L',1,/^(hs-?)?crp/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
+ {iid:'el',name:'Elektrolit',lv:['Normal','Patologis'],note:'Alat ISE direk atau indirek. Kontrol elektrolit 2 level tiap run.',items:[
+  ['Natrium','mmol/L',0,/^(natrium|sodium|na)\b/i],['Kalium','mmol/L',1,/^(kalium|potassium|k)\b/i],['Klorida','mmol/L',0,/^(klorida|chloride|cl)\b/i]]},
+ {iid:'hm',name:'Hematologi',lv:['Rendah','Normal','Tinggi'],note:'Darah kontrol 3 level dari produsen alat. Parameter yang diukur langsung lebih penting daripada indeks hitungan.',items:[
+  ['Leukosit','10³/µL',2,/^(leukosit|wbc)\b/i],['Eritrosit','10⁶/µL',2,/^(eritrosit|rbc)\b/i],['Hemoglobin','g/dL',1,/^(hemoglobin|hb|hgb)\b/i],['Hematokrit','%',1,/^(hematokrit|hct)\b/i,'Hct atau MCV diukur langsung, yang lain dihitung (tergantung merek alat); QC keduanya.'],
+  ['MCV','fL',1,/^mcv\b/i,'Belum ada kriteria CLIA; tetapkan TEa lab.'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
+  ['Trombosit','10³/µL',0,/^(trombosit|plt)\b/i],['RDW-CV','%',1,/^rdw/i,'Opsional.'],['MPV','fL',1,/^mpv\b/i,'Opsional.']]},
+ {iid:'ko',name:'Koagulasi',lv:['Normal','Abnormal'],note:'Plasma kontrol normal dan abnormal tiap run atau tiap 8 jam.',items:[
+  ['PT','detik',1,/^(pt|protrombin)\b/i,'INR dihitung dari PT dan ISI reagen; cukup QC PT.'],['APTT','detik',1,/^aptt\b/i],['Fibrinogen','mg/dL',0,/^fibrinogen/i],['D-dimer','µg/mL FEU',2,/^d-?dimer/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]}];
+function paramCatalog(){
+  const has=re=>state.params.some(p=>re.test(String(p.name||'').trim()));
+  modal(`<h3>Pilih parameter dari daftar</h3><p class="mute">Pilih satu pemeriksaan; satuan, alat, dan level kontrol terisi otomatis. Nilai target (rerata dan SD) tetap diisi dari insert kontrol atau dari data lab sendiri.</p>
+  ${CATALOG.map((g,gi)=>`<section class="catg"><h4>${esc(g.name)} <small>${g.lv.length} level: ${esc(g.lv.join(', '))}</small></h4><p class="mute catn">${esc(g.note)}</p><div class="catl">${g.items.map((it,ii)=>[it,ii]).sort((a,b)=>has(a[0][3])-has(b[0][3])).map(([[n,u,d,re,x],ii])=>{const ex=has(re),t=teaDef(n),tt=t?teaTxt(t,u):'';
+    return `<button type="button" class="cati" data-ci="${gi}:${ii}" ${ex?'disabled':''}><b>${esc(n)}</b><small>${esc(u)}${tt?' · TEa '+esc(tt):''}${ex?' · sudah ada':''}</small>${x?`<small class="catx">${esc(x)}</small>`:''}</button>`}).join('')}</div></section>`).join('')}
+  <div class="row end" style="margin-top:14px"><button type="button" class="btn ghost" data-cx>Tutup</button></div>`,d=>d.onclick=e=>{if(e.target.closest('[data-cx]')){closeModal();return}const b=e.target.closest('[data-ci]');if(!b||b.disabled)return;
+    const[gi,ii]=b.dataset.ci.split(':').map(Number),g=CATALOG[gi],[n,u,dd]=g.items[ii];closeModal();setTimeout(()=>paramForm(null,{n,u,d:dd,iid:g.iid,iname:g.name,lv:g.lv}),30)});
+  $('#modal').firstElementChild.scrollTop=0}
 function vData(){
   const L=state.lab;
   V.innerHTML=`<h1>Atur</h1>
