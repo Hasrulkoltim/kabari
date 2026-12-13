@@ -247,6 +247,9 @@ input,select,textarea{background:light-dark(rgba(255,255,255,.72),rgba(255,255,2
 .al-s{grid-area:s;display:flex;flex-wrap:wrap;gap:6px;min-height:24px;align-items:center}.al-m{font-size:13px;color:var(--mute)}
 .igl{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 2px 0;padding:0 2px;border:0;background:none;color:var(--ink);font:650 13px/1.3 inherit;cursor:pointer;text-align:left}
 .igl:first-child{margin-top:0}.igl b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}.igl:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.doc .doc-s{border-top:1px solid var(--line);padding:2px 0}.doc .doc-s:last-of-type{border-bottom:1px solid var(--line)}
+.doc summary{cursor:pointer;font-weight:650;font-size:16px;padding:12px 2px;list-style-position:inside}.doc summary:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.doc-b{padding:0 2px 14px;font-size:14.5px;line-height:1.6;max-width:75ch}.doc-b p{margin:0 0 10px}.doc-b ul,.doc-b ol{margin:0 0 10px;padding-left:20px}.doc-b li{margin:3px 0}.doc-b .tbl{font-size:13px;margin:6px 0 12px}.doc-ref li{font-size:13px}
 .catg{margin-top:16px}.catg h4{margin:0;font-size:16px}.catg h4 small{font-weight:500;color:var(--mute);font-size:12.5px;margin-left:4px}.catn{font-size:13px;margin:2px 0 8px}
 .catl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 @media(max-width:600px){.catl{grid-template-columns:1fr 1fr;gap:6px}.cati{padding:8px 10px}.cati b{font-size:14px}}
@@ -598,15 +601,16 @@ const TEA=[[/^(glukosa|gula darah)/i,{p:8,a:6,u:'mg/dL'}],[/^bun\b/i,{p:9,a:2,u:
  [/^(hemoglobin|hb|hgb)\b/i,{p:4}],[/^(hematokrit|hct)\b/i,{p:4}],[/^(leukosit|wbc)\b/i,{p:10}],[/^(eritrosit|rbc)\b/i,{p:4}],[/^(trombosit|plt)\b/i,{p:25}],
  [/^(pt|protrombin|inr)\b/i,{p:15}],[/^aptt\b/i,{p:15}],[/^fibrinogen/i,{p:20}],
  [/^(feritin|ferritin)/i,{p:20}],[/^(hs-?)?(troponin i|ctni)\b/i,{p:30,a:0.9,u:'ng/mL'}],[/^(hs-?)?(troponin t|ctnt)\b/i,{p:30,a:0.2,u:'ng/mL'}],[/^psa\b/i,{p:20,a:0.2,u:'ng/mL'}],[/^(nt-?)?(pro ?)?bnp\b/i,{p:30}],
+ [/^lipase/i,{p:12.9,s:'EFLM BV desirable'}],[/^mcv\b/i,{p:1.7,s:'EFLM BV desirable'}],
  [/^(co2 total|total co2|co2\b|bikarbonat|hco3)/i,{p:20}],[/^ph\b/i,{a:0.04,u:''}],[/^pco2\b/i,{p:8,a:5,u:'mmHg'}],[/^po2\b/i,{p:15,a:15,u:'mmHg'}]];
 const teaDef=name=>{for(const[re,v]of TEA)if(re.test(String(name||'').trim()))return v;return null};
 const unitEq=(a,b)=>String(a||'').toLowerCase().replace(/\s+/g,'').replace('μ','µ')===String(b||'').toLowerCase().replace(/\s+/g,'');
-const teaTxt=(d,unit)=>{const ab=d.a!=null&&unitEq(unit,d.u)?`±${f(d.a,(String(d.a).split('.')[1]||'').length)} ${d.u}`.trim():'';return d.p!=null&&ab?`${f(d.p,0)}% atau ${ab}`:d.p!=null?`${f(d.p,0)}%`:ab||''};
+const teaTxt=(d,unit)=>{const ab=d.a!=null&&unitEq(unit,d.u)?`±${f(d.a,(String(d.a).split('.')[1]||'').length)} ${d.u}`.trim():'';const pp=d.p!=null?f(d.p,Number.isInteger(d.p)?0:1)+'%':'';return pp&&ab?`${pp} atau ${ab}`:pp||ab||''};
 /* TEa dalam % pada kadar level L: CLIA memakai yang lebih besar antara batas % dan batas absolut */
 function teaOf(p,L){if(p.tea>0)return{v:p.tea,src:'ditetapkan lab',txt:f(p.tea,1).replace(/,0$/,'')+'%'};const d=teaDef(p.name);if(!d)return null;
   const ab=d.a!=null&&unitEq(p.unit,d.u),txt=teaTxt(d,p.unit);if(!txt)return null;const at=m=>ab&&m>0?d.a/m*100:null;
-  const v=L?Math.max(d.p||0,at(L.mean)||0)||null:(d.p!=null?d.p:at(p.levels?.[0]?.mean));return{v,src:'CLIA 2024',txt}}
-const teaHint=(name,unit)=>{const d=teaDef(name);const t=d&&teaTxt(d,unit||(d.u||''));return t?`kosongkan = ${t} (CLIA 2024)`:'untuk Sigma'};
+  const v=L?Math.max(d.p||0,at(L.mean)||0)||null:(d.p!=null?d.p:at(p.levels?.[0]?.mean));return{v,src:d.s||'CLIA 2024',txt}}
+const teaHint=(name,unit)=>{const d=teaDef(name);const t=d&&teaTxt(d,unit||(d.u||''));return t?`kosongkan = ${t} (${d.s||'CLIA 2024'})`:'untuk Sigma'};
 const sigCls=s=>s==null?'kosong':s>=6?'terima':s>=4?'waspada':'tolak';
 const sigTxt=s=>s==null?'–':s>=6?'Kelas dunia':s>=5?'Sangat baik':s>=4?'Baik':s>=3?'Cukup':'Kurang';
 const sigRules=s=>s==null?null:s>=6?['1-3s']:s>=5?['1-3s','2-2s','R-4s']:s>=4?['1-3s','2-2s','R-4s','4-1s']:['1-3s','2-2s','R-4s','4-1s','10x'];
@@ -853,7 +857,7 @@ function vParameter(){
   ${state.params.length?'':'<div class="card">Belum ada parameter. <button class="btn ghost sm" id="p-demo">Muat data contoh</button></div>'}
   ${instGroups().map(g=>`<h2 class="pgh">${esc(instLabel(g.i))} <small>${g.ps.length} parameter</small></h2><div class="grid" style="margin-top:10px">${g.ps.map(p=>{const d=dp(p);const on=[...rulesOn(p)];return `<div class="card"><div class="row" style="justify-content:space-between;align-items:start"><div><h3 style="margin:0">${esc(p.name)}</h3><small>${esc([p.subunit,p.unit,p.method].filter(Boolean).join(' · '))}</small></div><div class="row"><button class="btn ghost sm" data-ed="${esc(p.id)}">Ubah</button><button class="icon" data-rm="${esc(p.id)}" title="Hapus parameter">×</button></div></div>
   <table class="tbl" style="margin-top:8px"><tbody>${p.levels.map(L=>`<tr><td>${esc(L.name)}<br><small>lot ${esc(L.lot||'–')}</small></td><td class="n">${esc(f(L.mean,d))} ± ${esc(f(L.sd,d+1))}<br><small>${esc(f(L.mean-2*L.sd,d))} – ${esc(f(L.mean+2*L.sd,d))}</small></td></tr>`).join('')}</tbody></table>
-  <p class="rules" style="margin:8px 0 0">Aturan: ${esc(on.join(', '))}${teaOf(p)?' · TEa '+esc(teaOf(p).txt)+(p.tea>0?'':' (CLIA 2024)'):''}</p></div>`}).join('')}</div>`).join('')}`;
+  <p class="rules" style="margin:8px 0 0">Aturan: ${esc(on.join(', '))}${teaOf(p)?' · TEa '+esc(teaOf(p).txt)+(p.tea>0?'':' ('+teaOf(p).src+')'):''}</p></div>`}).join('')}</div>`).join('')}`;
   $('#p-add').onclick=()=>paramForm();$('#p-cat').onclick=paramCatalog;$('#p-demo')&&($('#p-demo').onclick=loadDemo);
   $$('[data-ed]',V).forEach(b=>b.onclick=()=>paramForm(state.params.find(p=>p.id===b.dataset.ed)));
   $$('[data-rm]',V).forEach(b=>b.onclick=async()=>{const p=state.params.find(x=>x.id===b.dataset.rm);const n=state.results.filter(r=>r.pid===p.id).length;if(await ask(`Hapus ${p.name}?`,`Parameter dan ${n} hasil QC-nya akan dihapus permanen. Unduh cadangan dulu bila ragu.`,'Hapus',true)){state.params=state.params.filter(x=>x!==p);state.results=state.results.filter(r=>r.pid!==p.id);save('Parameter dihapus');vParameter()}});
@@ -906,14 +910,14 @@ const CATALOG=[
   ['Kolesterol total','mg/dL',0,/^kolesterol( total)?$/i],['HDL kolesterol','mg/dL',0,/^hdl/i],['LDL kolesterol','mg/dL',0,/^ldl/i,'Hanya bila LDL diukur langsung (direk). LDL hitungan Friedewald tidak di-QC.'],['Trigliserida','mg/dL',0,/^trigliserida/i],
   ['SGOT (AST)','U/L',0,/^(sgot|ast)\b/i],['SGPT (ALT)','U/L',0,/^(sgpt|alt)\b/i],['Gamma GT','U/L',0,/^(gamma ?-?gt|ggt)/i],['Alkali fosfatase','U/L',0,/^(alkali fosfatase|alp)\b/i],
   ['Bilirubin total','mg/dL',2,/^bilirubin total/i],['Bilirubin direk','mg/dL',2,/^bilirubin direk/i],['Protein total','g/dL',1,/^protein total/i,'Globulin = protein total − albumin; globulin tidak di-QC.'],['Albumin','g/dL',1,/^albumin/i],
-  ['LDH','U/L',0,/^ldh\b/i],['CK','U/L',0,/^(ck|cpk)\b(?!-?mb)/i],['CK-MB','U/L',0,/^ck-?mb/i,'U/L untuk metode imunoinhibisi. Ganti satuan ke ng/mL bila metode massa.'],['Amilase','U/L',0,/^amilase/i],['Lipase','U/L',0,/^lipase/i,'Belum ada kriteria CLIA; tetapkan TEa lab (misalnya dari variasi biologis).'],
+  ['LDH','U/L',0,/^ldh\b/i],['CK','U/L',0,/^(ck|cpk)\b(?!-?mb)/i],['CK-MB','U/L',0,/^ck-?mb/i,'U/L untuk metode imunoinhibisi. Ganti satuan ke ng/mL bila metode massa.'],['Amilase','U/L',0,/^amilase/i],['Lipase','U/L',0,/^lipase/i,'Tidak diatur CLIA; TEa dari variasi biologis EFLM (desirable 12,9%, minimum 19,3%).'],
   ['Kalsium','mg/dL',1,/^(kalsium|calcium)( total)?$/i,'Kalsium total. Kalsium ion diperiksa di alat elektrolit atau gas darah.'],['Fosfor','mg/dL',1,/^(fosfor|fosfat)/i,'Fosfat anorganik.'],['Magnesium','mg/dL',1,/^magnesium/i],
   ['Besi (Fe serum)','µg/dL',0,/^(besi|fe\b|iron)/i],['TIBC','µg/dL',0,/^tibc\b/i],['HbA1c','%',1,/^hba1c/i,'Bila memakai alat tersendiri (HPLC/POCT), pilih atau buat alatnya di form.'],['CO2 total (bikarbonat)','mmol/L',0,/^(co2 total|total co2|co2\b|bikarbonat|hco3)/i],['CRP kuantitatif','mg/L',1,/^(hs-?)?crp/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
  {iid:'el',name:'Elektrolit',lv:['Normal','Patologis'],note:'Alat ISE direk atau indirek. Kontrol elektrolit 2 level tiap run.',items:[
   ['Natrium','mmol/L',0,/^(natrium|sodium|na)\b/i],['Kalium','mmol/L',1,/^(kalium|potassium|k)\b/i],['Klorida','mmol/L',0,/^(klorida|chloride|cl)\b/i]]},
  {iid:'hm',name:'Hematologi',lv:['Rendah','Normal','Tinggi'],note:'Darah kontrol 3 level dari produsen alat. Parameter yang diukur langsung lebih penting daripada indeks hitungan.',items:[
   ['Leukosit','10³/µL',2,/^(leukosit|wbc)\b/i],['Eritrosit','10⁶/µL',2,/^(eritrosit|rbc)\b/i],['Hemoglobin','g/dL',1,/^(hemoglobin|hb|hgb)\b/i],['Hematokrit','%',1,/^(hematokrit|hct)\b/i,'Hct atau MCV diukur langsung, yang lain dihitung (tergantung merek alat); QC keduanya.'],
-  ['MCV','fL',1,/^mcv\b/i,'Belum ada kriteria CLIA; tetapkan TEa lab.'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
+  ['MCV','fL',1,/^mcv\b/i,'Tidak diatur CLIA; TEa dari variasi biologis EFLM (desirable 1,7%, minimum 2,5%).'],['MCH','pg',1,/^mch\b/i,'Indeks hitungan (Hb ÷ eritrosit); opsional.'],['MCHC','g/dL',1,/^mchc\b/i,'Indeks hitungan (Hb ÷ Hct); opsional.'],
   ['Trombosit','10³/µL',0,/^(trombosit|plt)\b/i],['RDW-CV','%',1,/^rdw/i,'Opsional.'],['MPV','fL',1,/^mpv\b/i,'Opsional.']]},
  {iid:'ko',name:'Koagulasi',lv:['Normal','Abnormal'],note:'Plasma kontrol normal dan abnormal tiap run atau tiap 8 jam.',items:[
   ['PT','detik',1,/^(pt|protrombin)\b/i,'CLIA: ±15% untuk PT detik maupun INR.'],['APTT','detik',1,/^aptt\b/i],['Fibrinogen','mg/dL',0,/^fibrinogen/i],['D-dimer','µg/mL FEU',2,/^d-?dimer/i,'Belum ada kriteria CLIA; tetapkan TEa lab.']]},
@@ -930,12 +934,79 @@ function paramCatalog(){
   <div class="row end" style="margin-top:14px"><button type="button" class="btn ghost" data-cx>Tutup</button></div>`,d=>d.onclick=e=>{if(e.target.closest('[data-cx]')){closeModal();return}const b=e.target.closest('[data-ci]');if(!b||b.disabled)return;
     const[gi,ii]=b.dataset.ci.split(':').map(Number),g=CATALOG[gi],[n,u,dd]=g.items[ii];closeModal();setTimeout(()=>paramForm(null,{n,u,d:dd,iid:g.iid,iname:g.name,lv:g.lv}),30)});
   $('#modal').firstElementChild.scrollTop=0}
+/* ---------- dokumentasi ---------- */
+function docTEaRows(){const rows=[];for(const g of CATALOG)for(const [n,u] of g.items){const d=teaDef(n);rows.push(`<tr><td>${esc(n)}</td><td>${esc(g.name)}</td><td>${d?esc(teaTxt(d,u)||'–'):'<span class="mute">tetapkan lab</span>'}</td><td>${d?esc(d.s||'CLIA 2024'):'–'}</td></tr>`)}return rows.join('')}
+function docsOpen(){
+  const S=(id,title,body)=>`<details class="doc-s" id="doc-${id}"><summary>${title}</summary><div class="doc-b">${body}</div></details>`;
+  modal(`<div class="doc"><h3 tabindex="-1" autofocus>Dokumentasi onlab</h3><p class="mute">Cara kerja aplikasi, teori pemantapan mutu internal (PMI), dan dasar penetapan parameter. Ketuk judul untuk membuka bagian.</p>
+  ${S('alur','Alur kerja harian',`<ol>
+   <li><b>Atur parameter</b> (menu Parameter): nama pemeriksaan, satuan, alat, level kontrol, nomor lot, nilai target (rerata dan SD), aturan Westgard, dan TEa.</li>
+   <li><b>Jalankan kontrol</b> di alat sebelum sampel pasien, lalu <b>input hasil</b> (menu Input): ketuk parameter, isi hasil tiap level, tekan Simpan.</li>
+   <li>Aplikasi langsung menghitung <b>z-score</b> dan menilai <b>aturan Westgard</b> terhadap run sebelumnya. Status: <i>Diterima</i>, <i>Peringatan</i> (1-2s), atau <i>Ditolak</i>.</li>
+   <li>Run ditolak: <b>tunda hasil pasien</b>, cari dan perbaiki penyebab, ulangi kontrol sampai diterima, lalu tulis masalah dan tindakan koreksi di menu <b>Evaluasi PMI</b>.</li>
+   <li>Catat kejadian alat (kalibrasi, ganti lot reagen atau kontrol, perawatan, perbaikan) di menu Atur. Kejadian tampil sebagai penanda di grafik Levey-Jennings.</li>
+   <li>Akhir bulan: tinjau grafik, kumulatif (rerata, SD, CV, bias), dan Sigma; cetak laporan atau ekspor Excel untuk ditandatangani DPJP.</li></ol>`)}
+  ${S('stat','Dasar statistik dan grafik Levey-Jennings',`<p>Bahan kontrol yang stabil, bila diperiksa berulang, menghasilkan nilai yang menyebar mengikuti distribusi normal di sekitar rerata (X) dengan simpangan baku (SD). Sekitar 68% nilai berada dalam X ± 1SD, 95,5% dalam ± 2SD, dan 99,7% dalam ± 3SD.</p>
+   <ul><li><b>z-score</b> = (hasil − X) ÷ SD, yaitu jarak hasil dari rerata dalam satuan SD. Inilah yang ditampilkan saat input.</li>
+   <li><b>CV (%)</b> = SD ÷ X × 100, ukuran ketidaktelitian (imprecision).</li>
+   <li><b>Bias (%)</b> = (rerata kumulatif − nilai target) ÷ nilai target × 100, ukuran ketidaktepatan (inaccuracy).</li>
+   <li><b>Grafik Levey-Jennings</b>: hasil kontrol diplot per run dengan garis X, ±1SD, ±2SD, ±3SD. Pola acak di sekitar X berarti proses stabil; pergeseran (<i>shift</i>) atau kecenderungan (<i>trend</i>) menandakan kesalahan sistematik.</li></ul>`)}
+  ${S('target','Penetapan nilai target (rerata dan SD)',`<ul>
+   <li><b>Ideal</b>: rerata dan SD dihitung dari data lab sendiri, minimal <b>20 nilai kontrol dari 20 hari/run berbeda</b> pada lot yang sama (CLSI C24). Gunakan tombol "Hitung dari data lot ini" di form parameter.</li>
+   <li><b>Sementara</b>: bila lot baru belum punya data, pakai nilai dari insert kontrol untuk alat dan metode yang sama. Insert biasanya memberi rentang; pilih "Rentang = X ± 2SD" atau "± 3SD" sesuai keterangan insert. Rentang insert umumnya lebih lebar dari presisi lab, sehingga perlu diganti dengan data lab sesudah cukup data.</li>
+   <li><b>Ganti lot kontrol</b>: jalankan lot lama dan lot baru bersamaan (tumpang tindih) beberapa hari, tetapkan target lot baru, lalu catat "Ganti lot kontrol" di Catatan alat.</li>
+   <li>Perubahan target hanya berlaku untuk hasil baru; hasil lama tetap dinilai dengan target saat diinput, kecuali dicentang "Terapkan target baru ke hasil lama (lot sama)".</li>
+   <li>SD jangan diambil dari CV teoretis atau TEa. SD menggambarkan presisi nyata alat di lab.</li></ul>`)}
+  ${S('westgard','Aturan Westgard (multirule)',`<p>Westgard dan kawan-kawan (1981) menggabungkan beberapa aturan agar kesalahan terdeteksi dengan penolakan palsu yang rendah. Aturan aktif dipilih per parameter.</p>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Aturan</th><th>Kriteria</th><th>Jenis kesalahan</th></tr></thead><tbody>${RULES.map(R=>`<tr><td><b>${esc(R.id)}</b>${R.def?'':' <small class="mute">(opsional)</small>'}</td><td>${esc(R.desc)}</td><td>${esc(R.kind==='warn'?'Peringatan, bukan penolakan':R.err)}</td></tr>`).join('')}</tbody></table></div>
+   <ul><li>Aturan dinilai <b>dalam satu run</b> (antar level) dan <b>antar run</b> (pada level yang sama dan lintas level).</li>
+   <li>Run yang <b>ditolak tidak dimasukkan</b> ke riwayat untuk aturan antar run, karena run itu harus diulang.</li>
+   <li>Kotak <b>"Diterima"</b> saat input menunjukkan rentang hasil yang masih lolos, dengan memperhitungkan riwayat run sebelumnya (misalnya 3 nilai terakhir sudah di atas +1SD, sehingga nilai ke-4 di atas +1SD akan melanggar 4-1s) dan hasil level lain dalam run yang sama.</li>
+   <li>Kesalahan acak (1-3s, R-4s) biasanya berasal dari bahan kontrol, pipet/probe, gelembung atau bekuan. Kesalahan sistematik (2-2s, 4-1s, 10x) biasanya dari reagen, kalibrasi, suhu, atau lampu.</li></ul>`)}
+  ${S('sigma','Total error, Sigma, dan pemilihan aturan',`<ul>
+   <li><b>TEa</b> (total allowable error) adalah batas kesalahan total yang masih dapat diterima secara klinis untuk satu hasil.</li>
+   <li><b>Sigma</b> = (TEa − |bias|) ÷ CV, semua dalam persen. Dihitung per level dari run yang tidak ditolak pada bulan berjalan; perlu cukup data (disarankan ≥ 20).</li>
+   <li>Makin tinggi Sigma, makin sedikit aturan yang diperlukan (Westgard Sigma Rules). Saran aplikasi:
+    <ul><li>Sigma ≥ 6: 1-3s</li><li>Sigma 5–6: 1-3s, 2-2s, R-4s</li><li>Sigma 4–5: 1-3s, 2-2s, R-4s, 4-1s</li><li>Sigma &lt; 4: semua aturan termasuk 10x, pertimbangkan menambah frekuensi atau level kontrol, dan perbaiki metode.</li></ul></li>
+   <li>Tombol "Terapkan" di Evaluasi PMI mengganti aturan aktif sesuai saran. Aturan 1-2s sebagai peringatan tidak diubah.</li></ul>`)}
+  ${S('tea','Sumber TEa dan hierarki Milan',`<p>Konsensus EFLM Milan (2014) menetapkan tiga model penentuan spesifikasi kinerja analitik, berurutan menurut kekuatan dasarnya:</p>
+   <ol><li><b>Dampak klinis</b> (outcome studies), jarang tersedia.</li>
+   <li><b>Variasi biologis</b> (database EFLM, biologicalvariation.eu). Dari CVI (variasi dalam individu) dan CVG (antar individu):
+    <ul><li>CVA yang diizinkan = k × CVI</li><li>Bias yang diizinkan = k/2 × √(CVI² + CVG²)</li><li>TEa = 1,65 × CVA + bias</li><li>k = 0,25 (optimum), 0,5 (desirable), 0,75 (minimum)</li></ul>
+    Contoh lipase (CVI 7,6%, CVG 25,2%): desirable 12,9%, minimum 19,3%. MCV (CVI 0,8%, CVG 3,9%): desirable 1,7%, minimum 2,5%. Bila tingkat desirable tidak tercapai oleh alat, lab dapat memakai tingkat minimum dengan alasan tertulis.</li>
+   <li><b>State of the art</b> atau regulasi, misalnya kriteria penerimaan CLIA (42 CFR 493.931 dan 493.941, berlaku 11 Juli 2024).</li></ol>
+   <p><b>Bawaan aplikasi</b>: kriteria CLIA untuk analit yang diatur, dan EFLM desirable untuk lipase dan MCV. Kriteria CLIA yang berbentuk "% atau nilai absolut (yang lebih besar)" diubah menjadi persen pada rerata tiap level. Contoh: glukosa 8% atau ±6 mg/dL; pada level 50 mg/dL TEa = 12%. Batas absolut hanya dipakai bila satuan parameter sama dengan satuan kriteria. Mengisi kolom TEa di form parameter akan mengganti nilai bawaan.</p>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Pemeriksaan</th><th>Alat</th><th>TEa bawaan</th><th>Sumber</th></tr></thead><tbody>${docTEaRows()}</tbody></table></div>`)}
+  ${S('param','Pemilihan parameter dan level kontrol',`<ul>
+   <li>QC wajib untuk setiap pemeriksaan kuantitatif yang dilaporkan ke pasien, pada setiap alat yang dipakai (ISO 15189:2022 butir 7.3.7).</li>
+   <li><b>Jumlah level</b>: kimia klinik dan elektrolit minimal 2 level (normal dan patologis); hematologi 3 level (rendah, normal, tinggi); koagulasi 2 level (normal dan abnormal); imunoasai dan gas darah umumnya 3 level. Pilih level yang dekat dengan <b>titik keputusan medis</b>.</li>
+   <li><b>Frekuensi</b>: minimal setiap hari pemeriksaan, sebelum sampel pasien, dan sesudah kalibrasi, ganti lot reagen, perawatan besar, atau perbaikan alat. Pemeriksaan dengan Sigma rendah perlu kontrol lebih sering (misalnya tiap shift).</li>
+   <li><b>Parameter hitungan tidak di-QC sendiri</b>: globulin (protein total − albumin), LDL Friedewald, MCH dan MCHC (indeks), anion gap, eGFR. Yang di-QC adalah komponen yang diukur.</li>
+   <li>Hct dan MCV: salah satu diukur langsung, yang lain dihitung, tergantung prinsip alat. QC keduanya karena keduanya dilaporkan.</li>
+   <li>Kalsium ion dan kalsium total adalah pemeriksaan berbeda; urea dan BUN cukup salah satu (ureum = BUN × 2,14).</li>
+   <li>Kelompokkan parameter per <b>alat</b>. Kontrol yang sama di dua alat adalah dua parameter berbeda dengan target sendiri-sendiri.</li></ul>`)}
+  ${S('tindak','Tindakan bila run ditolak',`<ol><li>Jangan laporkan hasil pasien dari run tersebut.</li>
+   <li>Jangan sekadar mengulang kontrol berkali-kali sampai masuk. Identifikasi jenis kesalahan dari aturan yang dilanggar.</li>
+   <li>Periksa berurutan: pencatatan dan level tertukar → bahan kontrol (rekonstitusi, homogenisasi, suhu, kedaluwarsa) → reagen (lot, kedaluwarsa, volume) → kalibrasi → alat (probe, lampu, suhu, perawatan).</li>
+   <li>Perbaiki, ulangi kontrol dengan aliquot baru, dan pastikan diterima.</li>
+   <li>Nilai ulang sampel pasien sejak run terakhir yang diterima bila kesalahan dapat memengaruhi hasil yang sudah dilaporkan.</li>
+   <li>Tulis masalah dan tindakan di Evaluasi PMI; catat kalibrasi atau perbaikan di Catatan alat.</li></ol>`)}
+  ${S('ref','Rujukan',`<ul class="doc-ref">
+   <li>Westgard JO, Barry PL, Hunt MR, Groth T. A multi-rule Shewhart chart for quality control in clinical chemistry. Clin Chem. 1981;27:493–501.</li>
+   <li>CLSI. C24 Statistical Quality Control for Quantitative Measurement Procedures: Principles and Definitions. 4th ed. 2016.</li>
+   <li>Sandberg S, Fraser CG, Horvath AR, et al. Defining analytical performance specifications: Consensus Statement from the 1st Strategic Conference of the EFLM. Clin Chem Lab Med. 2015;53:833–5.</li>
+   <li>EFLM Biological Variation Database, biologicalvariation.eu (lipase dan MCV, meta-analisis diperbarui 10 Agustus 2026).</li>
+   <li>42 CFR 493.931 dan 493.941, Criteria for acceptable performance (87 FR 41194, berlaku 11 Juli 2024).</li>
+   <li>ISO 15189:2022 Medical laboratories, Requirements for quality and competence, butir 7.3.7.</li></ul>`)}
+  <div class="row end" style="margin-top:16px"><button class="btn" data-dx>Tutup</button></div></div>`,d=>{d.onclick=e=>{if(e.target.closest('[data-dx]'))closeModal()};d.scrollTop=0});
+}
 function vData(){
   const L=state.lab;
   V.innerHTML=`<h1>Atur</h1>
   <div class="grid" style="margin-top:16px">
   <div class="card"><h3>Identitas laboratorium</h3><form id="labf" class="fgrid" style="grid-template-columns:1fr"><label>Rumah sakit<input name="rs" value="${esc(L.rs)}"></label><label>Instalasi<input name="inst" value="${esc(L.inst)}"></label><label>Kota (untuk tanda tangan)<input name="kota" value="${esc(L.kota)}"></label><label>Nama DPJP / verifikator<input name="dpjp" value="${esc(L.dpjp)}" placeholder="dr. …, Sp.PK"></label><div><button class="btn">Simpan identitas</button></div></form></div>
   ${alatCard()}
+  <div class="card" id="doc-card"><h3>Dokumentasi</h3><p class="mute">Alur kerja, dasar statistik, aturan Westgard, Sigma, sumber TEa (CLIA dan variasi biologis EFLM), pemilihan parameter dan level kontrol, serta tindakan bila run ditolak.</p><button class="btn ghost" id="doc-open">Buka dokumentasi</button></div>
   <div class="card"><h3>Ekspor Excel</h3><p class="mute">Satu sheet per parameter (format lembar PMI harian) ditambah sheet Evaluasi PMI.</p><div class="ctl"><label>Bulan<input type="month" id="x-m" value="${esc(ui.month)}"></label></div><button class="btn" id="x-go">Unduh Excel (.xlsx)</button>
   <h3 style="margin-top:22px">Laporan bulanan</h3><p class="mute">Grafik L-J, lembar harian, kumulasi, evaluasi PMI, dan kolom verifikasi DPJP.</p><div class="ctl"><label>Parameter<select id="r-p">${pOpts(curParam()?.id)}</select></label></div><div class="row"><button class="btn ghost" id="r-dl">Unduh laporan (.html)</button>${framed?'':'<button class="btn" id="r-pr">Cetak</button>'}</div></div>
   <div class="card"><h3>Cadangan data</h3><p class="mute">${framed?'Data tersimpan di halaman ini dan terlihat oleh siapa pun yang membuka tautan yang sama.':'Data tersimpan di browser komputer ini. Unduh cadangan secara rutin (misalnya tiap akhir bulan) agar data aman bila browser dibersihkan.'}</p>
@@ -943,7 +1014,7 @@ function vData(){
   <h3 style="margin-top:22px">Lainnya</h3><div class="row"><button class="btn ghost" id="d-demo">Muat data contoh</button><button class="btn danger" id="d-clr">Hapus semua data</button></div>
   <p class="mute" style="margin-top:10px;font-size:14px">${state.params.length} parameter · ${state.results.length} run tercatat</p></div></div>`;
   $('#labf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);if(!await ask('Simpan identitas laboratorium?',`${String(fd.get('inst')||'').trim()} · ${String(fd.get('rs')||'').trim()}`,'Simpan'))return;for(const k of ['rs','inst','kota','dpjp'])state.lab[k]=String(fd.get(k)||'').trim();save('Identitas tersimpan');setLabName()};
-  bindAlat();
+  bindAlat();$('#doc-open').onclick=docsOpen;
   $('#x-go').onclick=()=>exportXLSX($('#x-m').value||ui.month);
   const rp=()=>state.params.find(p=>p.id===$('#r-p').value);
   $('#r-dl').onclick=()=>{const p=rp();if(p)downloadReport(p,$('#x-m').value||ui.month);else toast('Belum ada parameter')};
