@@ -349,6 +349,8 @@ button.kx-k{cursor:pointer;transition:transform .12s,border-color .2s}button.kx-
 @media(max-width:760px){.kx-kpi{grid-template-columns:repeat(2,1fr);gap:10px}.kx-k{min-height:92px;padding:12px 14px}.kx-k b{font-size:26px}.kx-list{grid-template-columns:1fr}.kx-2{grid-template-columns:1fr}.kx-head .btn{width:100%;justify-content:center}
  .kx-rm{grid-template-columns:repeat(2,auto)}.kxd-st{grid-template-columns:repeat(2,1fr)}.kxd-f.g2{grid-template-columns:1fr}}
 @media(max-width:600px){.tabs:has(#tab-k) a{font-size:10px}.tabs:has(#tab-k) .ti{width:22px;height:22px}}
+
+.kx-hb{display:flex;gap:8px;flex-wrap:wrap}.kx-upd{margin:6px 0 0;font-size:13px}#kx-re:disabled svg{animation:kxspin 1s linear infinite}@keyframes kxspin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#kx-re:disabled svg{animation:none}}@media(max-width:760px){.kx-hb{width:100%}.kx-hb .btn{flex:1}}
 /* ---------- pasang aplikasi ---------- */
 .inst{position:relative;display:flex;align-items:flex-start;gap:14px;margin:0 0 18px;padding:14px 44px 14px 14px;border-radius:20px;border:1px solid var(--gbrd);background:color-mix(in srgb,var(--pri) 9%,var(--bg));box-shadow:var(--gsh);transition:opacity .2s,transform .2s}
 .inst.out{opacity:0;transform:translateY(-6px)}
@@ -1495,7 +1497,7 @@ const KXS={name:['Nama A–Z',(a,b)=>a.name.localeCompare(b.name)],end:['Berakhi
 function vKontrol(){
   if(!isSuper){V.innerHTML='<div class="card"><h1>Khusus super admin</h1><p class="mute">Halaman ini hanya untuk pengelola onlab.</p></div>';return}
   V.innerHTML=`<div class="kx">
-  <div class="kx-head"><div><h1>Kontrol rumah sakit</h1><p class="lead">Semua rumah sakit di onlab: langganan, aktivitas QC, pengguna, dan pembayaran.</p></div><button class="btn" id="kx-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah rumah sakit</button></div>
+  <div class="kx-head"><div><h1>Kontrol rumah sakit</h1><p class="lead">Semua rumah sakit di onlab: langganan, aktivitas QC, pengguna, dan pembayaran.</p><p class="kx-upd mute" id="kx-upd" aria-live="polite"></p></div><div class="kx-hb"><button class="btn ghost" id="kx-re" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Muat ulang</button><button class="btn" id="kx-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah rumah sakit</button></div></div>
   <div class="kx-kpi" id="kx-kpi">${'<div class="kx-k sk"></div>'.repeat(6)}</div>
   <div id="kx-alert"></div>
   <div class="kx-bar"><label class="kx-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="kx-q" type="search" placeholder="Cari nama, kota, atau email admin" value="${esc(KX.q)}" aria-label="Cari rumah sakit"></label>
@@ -1509,8 +1511,13 @@ function vKontrol(){
   $('#kx-f').onclick=e=>{const b=e.target.closest('[data-f]');if(b){KX.f=b.dataset.f;kxList()}};
   $('#kx-list').onclick=e=>{const b=e.target.closest('[data-kx]');if(b)kxOpen(b.dataset.kx)};
   $('#kx-add').onclick=kxAdd;
+  $('#kx-re').onclick=()=>{kxLoad(true);payAdmin()};
+  clearInterval(KX.tm);KX.tm=setInterval(()=>{if(!$('#kx-list')){clearInterval(KX.tm);return}if(document.visibilityState==='visible')kxLoad()},60000);
   kxLoad();payAdmin()}
-async function kxLoad(){const{data,error}=await sb.rpc('qc_super_overview');if(!$('#kx-list'))return;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#kx-list')){kxLoad();payAdmin()}});
+const kxAct=o=>{const t=o.last_activity;if(!t)return kxRel(o.last_input);const d=new Date(t),r=kxRel(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`);return r==='Hari ini'||r==='Kemarin'?r+', '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):r};
+async function kxLoad(manual){const b=$('#kx-re');if(manual&&b)b.disabled=true;const{data,error}=await sb.rpc('qc_super_overview');if(b)b.disabled=false;if(!$('#kx-list'))return;
+  const u=$('#kx-upd');if(u)u.textContent=error?'Gagal memperbarui, coba Muat ulang':'Diperbarui pukul '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' · otomatis tiap menit';
   if(error){$('#kx-list').innerHTML=`<p class="mute">Gagal memuat: ${esc(error.message)}</p>`;return}
   KX.rows=data||[];kxKpi();kxList();return KX.rows}
 function kxKpi(){const R=KX.rows||[],st=R.map(kxSt),sum=k=>R.reduce((s,o)=>s+(+o[k]||0),0);
@@ -1531,13 +1538,13 @@ function kxList(){const R=KX.rows;if(!R||!$('#kx-list'))return;
   $('#kx-list').innerHTML=rows.length?rows.map(o=>{const s=kxSt(o),idle=kxIdle(o),pct=Math.max(0,Math.min(100,s.left/(s.trial?30:31)*100));
     return `<button type="button" class="kx-row${org&&org.id===o.id?' cur':''}" data-kx="${esc(o.id)}">
     <div class="kx-rh">${kxAv(o)}<div class="kx-rn"><b>${esc(o.name)}</b><small>${esc([o.city,o.admin_emails].filter(Boolean).join(' · ')||'Belum ada admin')}</small></div><span class="stat-pill ${s.cls}">${esc(s.t)}</span></div>
-    <div class="kx-rm"><span><b>${o.users}</b> pengguna</span><span><b>${o.params}</b> parameter</span><span><b>${o.runs_month}</b> run bln ini</span><span class="${idle?'idle':''}">Input: <b>${esc(kxRel(o.last_input))}</b></span></div>
+    <div class="kx-rm"><span><b>${o.users}</b> pengguna</span><span><b>${o.params}</b> parameter</span><span><b>${o.runs_month}</b> run bln ini</span><span class="${idle?'idle':''}">Aktivitas: <b>${esc(kxAct(o))}</b></span></div>
     <div class="kx-rf"><div class="kx-sub"><i class="${s.cls}" style="width:${s.k==='sus'||s.k==='end'?100:pct}%"></i></div><small>${s.k==='sus'?'Akses dibekukan':`${s.trial?'Uji coba':'Langganan'} ${s.left>=0?'s.d.':'berakhir'} ${tgl(s.u)}`}</small>${o.pending_pay?`<span class="kx-pp">${o.pending_pay} bayar menunggu</span>`:''}${org&&org.id===o.id?'<span class="kx-cur">sedang dibuka</span>':''}</div></button>`}).join(''):`<div class="kx-empty"><b>Tidak ada rumah sakit</b><span>Ubah kata kunci atau saringan.</span></div>`}
 async function kxOpen(id,keep){const o=(KX.rows||[]).find(x=>x.id===id);if(!o)return;const s=kxSt(o);const mine=orgs.find(x=>x.org_id===id);
   const until=new Date(o.paid_until),ymd=`${until.getFullYear()}-${String(until.getMonth()+1).padStart(2,'0')}-${String(until.getDate()).padStart(2,'0')}`;
   const html=`<div class="kxd"><div class="kxd-h">${kxAv(o)}<div><h3>${esc(o.name)}</h3><p class="mute">${esc([o.city,o.source==='self'?'Daftar mandiri':'Ditambahkan pengelola',o.created_at?'sejak '+tgl(o.created_at):''].filter(Boolean).join(' · '))}</p></div><span class="stat-pill ${s.cls}">${esc(s.t)}</span></div>
-  <div class="kxd-st"><div><b>${o.users}</b><span>Pengguna</span></div><div><b>${o.params}</b><span>Parameter</span></div><div><b>${o.runs_month}</b><span>Run bulan ini</span></div><div><b>${esc(kxRel(o.last_input))}</b><span>Input terakhir</span></div></div>
-  <div class="kxd-act"><button class="btn" id="kd-open">${mine?'Buka data QC':'Gabung &amp; buka data'}</button>${o.contact_wa?`<a class="btn ghost" href="${esc(waLink(o.contact_wa))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+  <div class="kxd-st"><div><b>${o.users}</b><span>Pengguna</span></div><div><b>${o.params}</b><span>Parameter</span></div><div><b>${o.runs_month}</b><span>Run bulan ini</span></div><div><b>${esc(kxAct(o))}</b><span>Aktivitas terakhir</span></div></div>
+  <div class="kxd-act"><button class="btn" id="kd-open">Buka data QC</button>${o.contact_wa?`<a class="btn ghost" href="${esc(waLink(o.contact_wa))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
   <section><h4>Langganan</h4><p>${s.trial?'Uji coba':'Berlangganan'} · ${s.left>=0?'aktif sampai':'berakhir'} <b>${tgl(s.u)}</b>${s.left>=0?` <span class="mute">(${s.left} hari lagi)</span>`:''}${o.pending_pay?` · <a href="#kx-pay" id="kd-pay">${o.pending_pay} pembayaran menunggu</a>`:''}</p>
    <div class="kxd-ext">${[1,3,6,12].map(m=>`<button class="btn ghost sm" data-ext="${m}">+${m} bln</button>`).join('')}</div>
    <form id="kd-sub" class="kxd-f"><label>Berlaku sampai<input type="date" name="until" value="${ymd}" required></label><label>Paket<select name="plan"><option value="trial" ${o.plan!=='paid'?'selected':''}>Uji coba</option><option value="paid" ${o.plan==='paid'?'selected':''}>Berlangganan</option></select></label><button class="btn ghost">Simpan</button></form></section>
@@ -1550,8 +1557,7 @@ async function kxOpen(id,keep){const o=(KX.rows||[]).find(x=>x.id===id);if(!o)re
   const mount=d=>{
     $('#kd-x',d).onclick=closeModal;
     $('#kd-pay',d)&&($('#kd-pay',d).onclick=e=>{e.preventDefault();closeModal();$('#kx-pay')?.scrollIntoView({behavior:'smooth'})});
-    $('#kd-open',d).onclick=async()=>{if(!mine){if(!await ask('Gabung sebagai admin?',`Email Anda didaftarkan sebagai admin di ${o.name} agar bisa membuka datanya.`,'Gabung'))return;
-        const{error}=await sb.from('qc_members').upsert({org_id:id,email:me.email.toLowerCase(),role:'admin',name:myName||null},{onConflict:'org_id,email'});if(error){toast('Gagal: '+error.message);return}await loadOrgs()}
+    $('#kd-open',d).onclick=async()=>{if(!orgs.some(x=>x.org_id===id)){try{await loadOrgs()}catch(e){}if(!orgs.some(x=>x.org_id===id)){toast('Data rumah sakit ini belum bisa dibuka. Coba muat ulang halaman.');return}}
       closeModal();location.hash='beranda';await switchOrg(id)};
     $$('[data-ext]',d).forEach(b=>b.onclick=async()=>{const m=+b.dataset.ext;if(!await ask(`Perpanjang ${m} bulan?`,`Langganan ${o.name} diperpanjang ${m} bulan tanpa pembayaran tercatat (mis. bonus atau bayar di luar aplikasi).`,'Perpanjang'))return;
       const{data,error}=await sb.rpc('qc_extend_org',{org:id,months:m});if(error){toast('Gagal: '+error.message);return}toast('Aktif sampai '+tgl(data));kxAfter(id)});
